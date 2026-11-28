@@ -1,7 +1,7 @@
 {
   "experiment": "LLM zero-shot pilot",
   "benchmark_status": "EXPLORATORY_SOURCE_CLASS_CONFOUNDED",
-  "date_utc": "2026-11-28T12:23:05Z",
+  "date_utc": "2026-11-28T19:44:25Z",
   "model": "qwen2.5:7b-instruct",
   "model_digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
   "model_details": {
@@ -15,7 +15,7 @@
     "quantization_level": "Q4_K_M"
   },
   "model_license_note": "Qwen2.5-7B-Instruct: Apache-2.0 according to the model card; verify before submission.",
-  "ollama_version": "0.40.14",
+  "ollama_version": "0.40.19",
   "config": {
     "temperature": 0.0,
     "seed": 42,
@@ -43,13 +43,14 @@
   ],
   "n_messages": 160,
   "model_load_seconds_excluded": 0.0,
-  "wall_seconds": 0.1,
+  "wall_seconds_last_invocation": 354.3,
+  "transport_error_rate": 0.0,
   "hardware": {
-    "gpu": "none detected",
-    "platform": "Linux-6.18.60-1-lts-x86_64-with-glibc2.44",
-    "python": "3.13.12",
-    "pandas": "3.1.1",
-    "numpy": "2.5.5",
+    "gpu": "Tesla T4, 15360 MiB",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python": "3.13.16",
+    "pandas": "2.2.3",
+    "numpy": "2.4.6",
     "batch_size": 1
   },
   "validation_report": {

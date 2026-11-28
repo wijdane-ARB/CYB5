@@ -190,6 +190,7 @@ def _read_done(pred_path: Path) -> set[tuple[str, str]]:
     if not pred_path.is_file():
         return set()
     old = pd.read_csv(pred_path, keep_default_na=False, dtype=str)
+    old = old[old.output_class != "error"]  # transport errors/timeouts are retried on resume
     return set(zip(old.sample_id, old.condition))
 
 
@@ -205,6 +206,7 @@ def run_conditions(df: pd.DataFrame, variants, changed, eligible, detector, mode
         if new_file:
             writer.writeheader()
         count = len(done)
+        streak = 0
         for cond in CONDITIONS:
             for i, row in df.iterrows():
                 if (row.sample_id, cond) in done:
@@ -223,10 +225,17 @@ def run_conditions(df: pd.DataFrame, variants, changed, eligible, detector, mode
                     "gen_tokens": p.gen_tokens, "raw_chars": p.raw_chars, "error": p.error,
                 })
                 fh.flush()
+                streak = streak + 1 if p.output_class == "error" else 0
+                if streak >= 10:
+                    raise SystemExit(
+                        f"10 consecutive transport errors ({p.error}). Ollama is too slow or failing "
+                        "(timeout_s too low for CPU? model not loaded? out of memory?). "
+                        "Predictions so far are kept; fix the cause and rerun (errors are retried).")
                 count += 1
                 if count % progress_every == 0 or count == total:
                     print(f"  {count}/{total} predictions", flush=True)
     out = pd.read_csv(pred_path, keep_default_na=False)
+    out = out.drop_duplicates(subset=["sample_id", "condition"], keep="last").reset_index(drop=True)
     for col in ("refusal", "context_overflow", "capped"):
         out[col] = out[col].astype(str).str.lower().eq("true")
     for col in ("eligible", "text_changed"):
@@ -279,7 +288,8 @@ def mode_validate(root: Path, cfg: LLMConfig, det: LLMDetector) -> None:
 
 
 def mode_run(root: Path, cfg: LLMConfig, det: LLMDetector, manifest: Path,
-             restart: bool, allow_other_manifest: bool) -> None:
+             restart: bool, allow_other_manifest: bool, allow_errors: bool = False,
+             max_error_rate: float = 0.05) -> None:
     try:
         info = det.describe_model()
     except Exception as exc:
@@ -319,6 +329,13 @@ def mode_run(root: Path, cfg: LLMConfig, det: LLMDetector, manifest: Path,
     preds = run_conditions(df, variants, changed, eligible, det, model_version, pred_path)
     wall = time.perf_counter() - t0
     agg = aggregate(preds, model_version, cfg.invalid_policy)
+    err_rate = float((preds.output_class == "error").mean())
+    if err_rate > max_error_rate and not allow_errors:
+        kinds = preds[preds.output_class == "error"].error.value_counts().to_dict()
+        raise SystemExit(
+            f"{err_rate:.1%} of predictions are transport errors {kinds}; metrics would be an artefact "
+            "of the error policy. Public files NOT written. Rerun (errors are retried) after fixing "
+            "the cause, or pass --allow-errors to export anyway.")
 
     pub = root / PUBLIC_DIR_REL
     pub.mkdir(parents=True, exist_ok=True)
@@ -334,7 +351,7 @@ def mode_run(root: Path, cfg: LLMConfig, det: LLMDetector, manifest: Path,
         "prompt_file": cfg.prompt_file, "prompt_sha256": det.prompt_sha256,
         "manifest_sha256_private_file": manifest_sha, "attack_code_sha256": attack_code_sha256(),
         "changed_positives": observed, "conditions": CONDITIONS, "n_messages": len(df),
-        "model_load_seconds_excluded": round(warm, 2), "wall_seconds": round(wall, 1),
+        "model_load_seconds_excluded": round(warm, 2), "wall_seconds_last_invocation": round(wall, 1), "transport_error_rate": round(err_rate, 4),
         "hardware": hardware_record(),
         "validation_report": json.loads(validation.read_text(encoding="utf-8")) if validation.is_file() else None,
         "attacks_certified_intent_preserving": False,
@@ -358,6 +375,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--manifest", type=Path, default=None)
     ap.add_argument("--restart", action="store_true", help="discard a partial private run")
     ap.add_argument("--allow-other-manifest", action="store_true")
+    ap.add_argument("--allow-errors", action="store_true",
+                    help="export even if >5%% of predictions are transport errors (not recommended)")
     args = ap.parse_args(argv)
     root = args.root.resolve()
     cfg = LLMConfig.load(root / args.config)
@@ -366,7 +385,7 @@ def main(argv: list[str] | None = None) -> None:
         mode_validate(root, cfg, det)
     else:
         mode_run(root, cfg, det, args.manifest or root / MANIFEST_REL,
-                 args.restart, args.allow_other_manifest)
+                 args.restart, args.allow_other_manifest, args.allow_errors)
 
 
 if __name__ == "__main__":

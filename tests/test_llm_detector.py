@@ -333,6 +333,45 @@ class EndToEndTests(unittest.TestCase):
         self.assertEqual(rep["invalid_or_error_rate"], 0)
 
 
+class TransportErrorTests(unittest.TestCase):
+    """Errors must never silently become metrics; they are retried on resume."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        (self.root / "configs").mkdir()
+        for name in ("llm_prompt_v1.txt", "llm_config_v1.json", "llm_validation_synthetic.jsonl"):
+            (self.root / "configs" / name).write_text((ROOT / "configs" / name).read_text(encoding="utf-8"), encoding="utf-8")
+        self.manifest = self.root / ev.MANIFEST_REL
+        self.manifest.parent.mkdir(parents=True)
+        synthetic_manifest(self.manifest)
+        self.slow = {"on": True}
+        self.srv = FakeOllama(lambda u: ("", 1.0) if self.slow["on"] and "warm" not in u.lower() else phishy(u))
+        cfg = json.loads((self.root / "configs/llm_config_v1.json").read_text())
+        cfg.update(ollama_url=self.srv.url, timeout_s=0.2)
+        (self.root / "configs/llm_config_v1.json").write_text(json.dumps(cfg))
+
+    def tearDown(self):
+        self.srv.close()
+        self.tmp.cleanup()
+
+    def test_fail_fast_then_retry_errors_and_no_public_files_on_error(self):
+        args = ["--mode", "run", "--root", str(self.root)]
+        with self.assertRaises(SystemExit) as cm:
+            ev.main(args)
+        self.assertIn("10 consecutive transport errors", str(cm.exception))
+        self.assertFalse((self.root / "results/metrics/llm_aggregate.csv").exists())
+        self.slow["on"] = False
+        cfg = json.loads((self.root / "configs/llm_config_v1.json").read_text())
+        cfg["timeout_s"] = 30
+        (self.root / "configs/llm_config_v1.json").write_text(json.dumps(cfg))
+        ev.main(args)  # resume: the 10 errored rows are retried, not kept
+        agg = pd.read_csv(self.root / "results/metrics/llm_aggregate.csv")
+        self.assertEqual(agg.error_n.sum(), 0)
+        priv = pd.read_csv(self.root / ev.PRIVATE_DIR_REL / "llm_predictions_PRIVATE.csv", keep_default_na=False)
+        self.assertEqual(len(priv.drop_duplicates(["sample_id", "condition"])), 640)
+
+
 class MissingManifestTest(unittest.TestCase):
     def test_clear_error_when_manifest_absent(self):
         with self.assertRaises(FileNotFoundError):
