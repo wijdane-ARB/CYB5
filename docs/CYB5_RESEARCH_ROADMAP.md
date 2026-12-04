@@ -28,7 +28,7 @@ urlcolor: blue
 # CYB-5 — Feuille de route scientifique et opérationnelle
 
 **ENSET Mohammedia · Master Systèmes Distribués et IA · Version corrigée et vérifiée : 21 novembre 2026 (commit b3f5978)**
-**Jalon expérimental : 24 novembre 2026 · Livrables finaux : 8 décembre 2026**
+**Jalon expérimental : 24 novembre 2026 · Livrables finaux : 16 décembre 2026**
 **Dépôt de code :** [github.com/wijdane-ARB/CYB5](https://github.com/wijdane-ARB/CYB5)
 **Statut :** TF-IDF + LR, ComplementNB, MiniLM + LR et DistilBERT déjà implémentés et évalués ; comparaison commune finale, URL-only et LLM génératif restant à compléter. Cette version remplace la répartition précédente ; ne pas repartir de zéro.
 
@@ -217,7 +217,7 @@ Chaque collègue remet **un commit/PR** + (i) commande exécutable depuis la rac
 | **25–29 novembre** | Toute l'équipe | Renforcer labels/benchmark si possible ; lire les articles prioritaires, écrire état de l'art, méthodes et risques. | Jalon figé |
 | **30 novembre–4 décembre** | Wijdane + contributeurs | Article 8–12 p. **2 colonnes**, figures, bibliographie 15–25 sources, relecture croisée ; diaporama 12–15 slides. | Résultats et état de l'art |
 | **5–7 décembre** | Toute l'équipe | Tests de reproduction, cohérence texte/tableaux, citations, transparence IA, répétition orale. | Article et code |
-| **8 décembre** | Toute l'équipe | **Remise finale :** article PDF et Word, PPTX et dépôt reproductible. | Validation finale |
+| **16 décembre** | Toute l'équipe | **Remise finale :** article PDF et Word, PPTX et dépôt reproductible. | Validation finale |
 
 **Chemin critique :** benchmark commun → modèles classiques et LLM sur les mêmes données → agrégation statistique → article. La rédaction et la lecture commencent **en parallèle**, sans attendre la dernière exécution.
 
