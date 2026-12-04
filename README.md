@@ -1,4 +1,18 @@
 
+
+
+## Research integration status | 4 December 2026
+
+| Track | Status | Evidence |
+|---|---|---|
+| Experiment 43: clean-email adaptation and calibration | **Completed and frozen.** Three seeds; 76-message internal development diagnostic. The final 160-email candidate was not scored. | [Experiment report and reproducibility](scripts/exp43_clean_v1/README.md) · [aggregate and per-seed metrics](benchmark_next/exp43_diagnostic_aggregates.json) |
+| Qwen and URL LR/RF | **Implementations integrated.** Exact local Qwen artifact verified without inference; four URL bundles reconstructed previously from original train/validation only. Earlier pilot figures are not common benchmark results. | [Integration provenance and review checklist](docs/FINAL_INTEGRATION_REVIEW.md) |
+| Authentic-only final benchmark | **No eligible cohort established.** The local candidate and SpearPhishMX v2 authentic-only use remain rejected. | [Local audit](benchmark_next/LOCAL_BENCHMARK_REPORT.md) · [External decision](benchmark_next/EXTERNAL_BENCHMARK_DECISION.md) · [English follow-up](benchmark_next/ENGLISH_BENCHMARK_FOLLOWUP.md) |
+| Spanish mixed-origin representation sensitivity | **Protocol and private 120-email manifest frozen; not run.** The narrower study does not establish real-world or adversarial robustness. Written instructor approval and verified isolated model runtime are still required. | [Status](benchmark_next/SPANISH_MIXED_STATUS.md) · [Protocol](benchmark_next/SPANISH_MIXED_PROTOCOL.md) · [Reproducibility handoff](benchmark_next/SPANISH_MIXED_HANDOFF.md) |
+
+Experimental target: **December 11, 2026**. Final submission: **December 16, 2026**. No final common model ranking, latency comparison or robustness result is claimed. If gates remain closed, report the completed diagnostic and audits and mark the unrun comparison explicitly. Sections below document historical work; dated implementation status is superseded by this table where it differs.
+
+
 # CYB-5 — Adversarial Robustness of Phishing Email Detection
 
 **ENSET Mohammedia | Master's in Distributed Systems and Artificial Intelligence | Advanced AI Research Project**

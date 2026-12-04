@@ -1,4 +1,19 @@
 ---
+
+
+## Mise à jour du 4 décembre 2026
+
+**Cible expérimentale : 11 décembre. Remise finale : 16 décembre 2026.**
+
+- **Terminé, gelé.** L'Expérience 43 compare l'adaptation et la calibration (42, 123 et 2026) sur 76 messages de diagnostic interne. F1 : 0,713 au seuil fixe avant adaptation, 0,861 après adaptation. Ce n'est pas un test externe et les corpus sont confondus avec les classes. Voir le [rapport et les ablations](../scripts/exp43_clean_v1/README.md).
+- **Intégré sans relancer les modèles.** Le pipeline reprend les implémentations Qwen, TF-IDF et URL LR/RF existantes. Les résultats historiques exploratoires ne constituent pas une comparaison homogène.
+- **Non approuvé.** L'ancien jeu d'évaluation et l'usage « authentique uniquement » de SpearPhishMX restent rejetés. Aucun jeu anglais indépendant satisfaisant n'a été obtenu.
+- **Préparé, non exécuté.** Un [protocole espagnol distinct](../benchmark_next/SPANISH_MIXED_PROTOCOL.md), 120 messages sans groupe commun dans l'échantillon, et une comparaison LF/CRLF de représentations inertes sont gelés. En attente de l'accord écrit de l'enseignant et d'un environnement isolé exécutant les versions exactes. Cette étude ne prouverait pas la robustesse contre des attaques réelles.
+- **Si le 11 décembre arrive sans ces prérequis**, ne pas assouplir le protocole ni compléter les tableaux avec des chiffres d'autres expériences. Présenter le diagnostic vérifié, les audits et les travaux non exécutés. Du 12 au 15 décembre : article, références, dépôt, présentation et répétition.
+
+Le calendrier et les descriptions d'état historiques ci-dessous sont conservés pour la traçabilité ; cette mise à jour prévaut pour le travail courant.
+
+
 title: "CYB-5 — Feuille de route scientifique et opérationnelle"
 subtitle: "Robustesse adversariale de la détection d’hameçonnage par modèles de langage et variables extraites"
 date: "21 novembre 2026"

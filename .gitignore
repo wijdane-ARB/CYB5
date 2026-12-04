@@ -52,3 +52,14 @@ CYB5_Experiment38_Package/
 *.bak
 /results/metrics/near_duplicate_audit.csv
 /results/metrics/group_near_duplicate_audit.csv
+
+# Final-integration local-only derivatives
+/reports/exp43_clean_v1_results*/
+/reports/exp43_clean_v1_reproduction*/
+/reports/exp43_label_update_*.csv
+/reports/exp43_phishing_triage_DRAFT.csv
+/*.joblib
+*.gguf
+*.joblib
+/private/
+/submission_drafts/
