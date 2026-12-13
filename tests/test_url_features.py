@@ -27,11 +27,12 @@ def test_ip_at_punycode():
     assert v[I("any_punycode")] == 1
 
 
-def test_defang_makes_url_invisible():
+def test_defang_is_reversed_by_extractor():
+    # extract_urls() applies reverse_defang(), so a defanged URL must still be found.
     from experiment38_distilbert_pilot import url_defang
     t = "Please go to https://secure-bank.example.com/login now."
     assert message_features(t)[1] == 1
-    assert message_features(url_defang(t))[1] == 0   # model is blinded by representation
+    assert message_features(url_defang(t))[1] == 1   # canonicalised: the model is NOT blinded
 
 
 def test_text_attacks_do_not_change_url_features():
