@@ -35,11 +35,17 @@ def main():
     ap.add_argument("--data", required=True); ap.add_argument("--text-col"); ap.add_argument("--label-col")
     ap.add_argument("--model", action="append", required=True, help="NAME=path.joblib[:threshold]")
     ap.add_argument("--baseline", required=True, help="NAME of the reference model")
+    ap.add_argument("--only-with-url", action="store_true", help="keep only emails that contain at least one URL")
     a = ap.parse_args()
     df = read_table(Path(a.data))
     t = guess_column(df, a.text_col, TEXT_CANDIDATES, "text"); l = guess_column(df, a.label_col, LABEL_CANDIDATES, "label")
     texts, y = df[t].astype(str).tolist(), normalize_labels(df[l])
     has = np.array([len(extract_urls(x)) > 0 for x in texts])
+    if a.only_with_url:
+        keep = np.flatnonzero(has)
+        texts, y, has = [texts[i] for i in keep], y[keep], has[keep]
+        if len(y) == 0:
+            sys.exit("No email with a URL in this file.")
     preds, rows = {}, []
     for spec in a.model:
         name, rest = spec.split("=", 1); path, _, thr = rest.partition(":")
