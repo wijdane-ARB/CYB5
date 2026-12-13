@@ -6,6 +6,7 @@ from pathlib import Path
 
 import joblib, numpy as np, pandas as pd
 from scipy.stats import binomtest
+from sklearn.metrics import roc_auc_score
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src" / "models"))
@@ -46,11 +47,11 @@ def main():
         texts, y, has = [texts[i] for i in keep], y[keep], has[keep]
         if len(y) == 0:
             sys.exit("No email with a URL in this file.")
-    preds, rows = {}, []
+    preds, scores, rows = {}, {}, []
     for spec in a.model:
         name, rest = spec.split("=", 1); path, _, thr = rest.partition(":")
         fn, thr0 = load_scorer(path); thr = float(thr) if thr else thr0
-        preds[name] = (fn(texts) >= thr).astype(int)
+        scores[name] = fn(texts); preds[name] = (scores[name] >= thr).astype(int)
     base = preds[a.baseline]
     for name, p in preds.items():
         m = binary_metrics(y, p); lo, hi = boot_f1(y, p)
@@ -59,6 +60,7 @@ def main():
         pv = binomtest(min(b, c), b + c, 0.5).pvalue if b + c else 1.0
         mu = binary_metrics(y[has], p[has]); mn = binary_metrics(y[~has], p[~has]) if (~has).any() else {"recall": float("nan")}
         rows.append({"model": name, "F1": m["f1"], "F1_CI95": f"[{lo:.2f},{hi:.2f}]", "precision": m["precision"],
+                     "AUC": float(roc_auc_score(y, scores[name])) if len(set(y)) == 2 else float("nan"),
                      "recall": m["recall"], "recall_CI": f"[{rl:.2f},{rh:.2f}]", "FPR": m["fpr"],
                      "FPR_CI": f"[{fl:.2f},{fh:.2f}]", "acc": m["accuracy"],
                      "recall_withURL": mu["recall"], "recall_noURL": mn["recall"],
