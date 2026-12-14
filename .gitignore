@@ -63,3 +63,8 @@ CYB5_Experiment38_Package/
 *.joblib
 /private/
 /submission_drafts/
+
+# PhishFuzzer local-only evidence and working outputs
+/benchmark_next/phishfuzzer/private/
+/benchmark_next/phishfuzzer/review_packs/
+/benchmark_next/phishfuzzer/local_outputs/
