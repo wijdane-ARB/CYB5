@@ -1,5 +1,7 @@
 # Authentic English benchmark follow-up — 4 December 2026
 
+**Archived search notes.** PhishFuzzer English was selected on 14 December 2026 for the descriptive benchmark. No further datasets are sought. For current decisions and gates see the [dedicated protocol](phishfuzzer/PROTOCOL.md).
+
 Target: December 11 for experiments, December 16 final deadline (corrected by the project owner). Search was metadata-only; no new datasets were downloaded and no scores were used to rank candidates.
 
 | Lead | Why it stays unapproved |
