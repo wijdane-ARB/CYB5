@@ -65,7 +65,7 @@ class FusionModel(BaseEstimator, ClassifierMixin):
         text_m, url_m = make_text_model(self.seed), make_model_v2(self.url_kind, self.seed)
         kw = dict(cv=cv, method="predict_proba")
         if groups is not None:
-            kw["params"] = {"groups": groups}
+            kw["groups"] = groups
         p_text = cross_val_predict(text_m, X, y, **kw)[:, 1]
         p_url = cross_val_predict(url_m, X, y, **kw)[:, 1]
         has = np.array([_has_url(str(t)) for t in X], dtype=float)

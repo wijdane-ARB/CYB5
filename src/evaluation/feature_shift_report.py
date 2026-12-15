@@ -16,8 +16,8 @@ from sklearn.metrics import roc_auc_score
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src" / "models"))
 from train_url_features import load_ceas_group
-from url_features import LABEL_CANDIDATES, TEXT_CANDIDATES, guess_column, normalize_labels, read_table
-from url_features_v2 import FEATURE_FAMILIES_V2, FEATURE_NAMES_V2, featurize_v2
+from url_features import (FEATURE_FAMILIES, FEATURE_NAMES, LABEL_CANDIDATES, TEXT_CANDIDATES, featurize,
+                          guess_column, normalize_labels, read_table)
 
 
 def load(spec):
@@ -30,11 +30,11 @@ def load(spec):
 
 def aucs(spec):
     texts, y = load(spec)
-    X = featurize_v2(texts); keep = X[:, 0] > 0           # column 0 = has_url
+    X = featurize(texts); keep = X[:, 0] > 0           # column 0 = has_url
     X, y = X[keep], y[keep]
     print(f"  {spec}: {len(y)} emails with URL ({int(y.sum())} phishing / {int((1 - y).sum())} legit)")
     out = {}
-    for j, n in enumerate(FEATURE_NAMES_V2):
+    for j, n in enumerate(FEATURE_NAMES):
         out[n] = float(roc_auc_score(y, X[:, j])) if len(set(y)) == 2 and X[:, j].std() > 0 else float("nan")
     return out
 
@@ -44,11 +44,11 @@ def main():
     ap.add_argument("--a", required=True); ap.add_argument("--b", required=True)
     ap.add_argument("--top", type=int, default=30); ap.add_argument("--margin", type=float, default=0.05)
     a = ap.parse_args()
-    print("Loading and featurizing (cached) ...")
+    print("Loading and featurizing ...")
     A, B = aucs(a.a), aucs(a.b)
-    fam = {n: f for f, names in FEATURE_FAMILIES_V2.items() for n in names}
+    fam = {n: f for f, names in FEATURE_FAMILIES.items() for n in names}
     rows = []
-    for n in FEATURE_NAMES_V2:
+    for n in FEATURE_NAMES:
         x, y = A[n], B[n]
         if np.isnan(x) or np.isnan(y): continue
         flip = (x - .5) * (y - .5) < 0 and abs(x - .5) >= a.margin and abs(y - .5) >= a.margin
@@ -59,7 +59,7 @@ def main():
         v = "FLIPS  <- shortcut of A" if flip else ("same direction" if (x - .5) * (y - .5) > 0 else "unclear")
         print(f"{f:14s} {n:28s} {x:6.3f} {y:6.3f}  {v}")
     print("\nFlips per family:")
-    for f in FEATURE_FAMILIES_V2:
+    for f in FEATURE_FAMILIES:
         r = [x for x in rows if x[2] == f]
         print(f"  {f:14s} {sum(x[0] for x in r)} flipping / {len(r)} features")
 
