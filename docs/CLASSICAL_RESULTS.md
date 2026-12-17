@@ -1,188 +1,175 @@
-# Détection du phishing par email — Expériences et résultats
+# Détection du phishing par email — Texte, URLs et Late Fusion
 
-Ce README présente les expériences réalisées pour comparer la détection du phishing à partir du **contenu textuel des emails**, des **URLs** qu'ils contiennent et de leur **combinaison par Late Fusion**.
+## 1. Présentation du projet
 
-Le projet distingue trois volets :
-- **Exp42** : expérience classique historique comparant des modèles URL-only et un modèle TF-IDF historique sur un pilote CEAS ;
-- **Late Fusion** : comparaison texte seul, URL seule, fusion et fusion OU URL, entraînées à partir du split CEAS groupé ;
-- **Test externe PhishFuzzer** : évaluation sur 178 emails anglais, avec deux représentations des mêmes emails.
+Ce projet étudie la détection des emails de phishing en combinant deux sources d'information complémentaires :
 
-> Les résultats de ces expériences ne doivent pas être mélangés : les corpus, modèles, seuils et protocoles diffèrent.
+- **Le contenu de l'email** : sujet et corps du message, analysés par un modèle TF-IDF et une régression logistique.
+- **Les URLs présentes dans l'email** : analysées par un modèle dédié qui exploite des caractéristiques extraites des liens.
 
----
-
-# 1. Exp42 — Résultats classiques (URL-only vs TF-IDF historique)
-
-Cette expérience constitue une référence historique. Elle compare des modèles utilisant les caractéristiques des URLs à un modèle TF-IDF historique entraîné sur des templates.
-
-## 1.1 Corpus et splits
-
-- Pilote : `data/audit/cyb5_experiment38_pilot/pilot_manifest_ceas_only.csv`
-  - 40 positifs CEAS_08 et 40 négatifs CEAS_08.
-  - Couverture URL : 72,5 % pour les négatifs et 70 % pour les positifs.
-- Données d'entraînement des modèles URL : `data/phishing_validation/processed/{train,val,test}.parquet`.
-- Recouvrement exact avec le pilote : 0, selon `exp42_provenance.json`.
-- Recouvrement proche : non évalué.
-
-## 1.2 Modèles et seuils
-
-| Modèle | Corpus d'entraînement | Seuil | Règle |
-|---|---|---:|---|
-| URL_LR | `phishing_validation` | 0,50 | `max_f1` sur validation |
-| URL_RF (3 seeds) | `phishing_validation` | 0,50 | `max_f1` sur validation |
-| TFIDF_HISTORIQUE | `phishing_validation` (templates) | 0,44 | Seuil historique (Wijdane) |
-
-## 1.3 Résultats sur le pilote (n = 80)
-
-| Modèle | F1 | Recall | FPR | Latence médiane (ms) |
-|---|---:|---:|---:|---:|
-| URL_LR | 0,553 | 0,525 | 0,375 | 0,693 |
-| URL_RF | 0,497 ± 0,078 | 0,358 ± 0,072 | 0,075 | 28,21 |
-| TFIDF_HISTORIQUE | 0,644 | 0,700 | 0,475 | 0,829 |
-
-Ces résultats concernent uniquement le pilote de 80 emails et ne constituent pas une estimation définitive des performances en conditions réelles.
-
-## 1.4 Robustesse
-
-ASR conditionnel rapporté sur le sous-ensemble `all` :
-
-| Condition | URL_LR ASR | URL_RF ASR | TF-IDF ASR |
-|---|---:|---:|---:|
-| `lexical_proxy` | N/A (n = 0 ; couverture 7,5 %) | N/A (n = 0 ; couverture 52,5 %) | 0,00 (n = 2) |
-| `neutral_hidden_html` | 0,00 (n = 21) | 0,00 (effectif à vérifier dans les sorties) | 0,179 (n = 28) |
-| `url_defang` | 0,00 (n = 21) | 0,00 (effectif à vérifier dans les sorties) | 0,700 (n = 20) |
-
-Les valeurs `n = 14.3` de la version précédente semblent mélanger un effectif et un pourcentage. Elles sont volontairement signalées comme à vérifier plutôt que reprises comme des effectifs valides.
-
-## 1.5 Messages sans URL et canonicalisation
-
-- `featurize` retourne un vecteur de zéros lorsqu'aucune URL n'est extraite.
-- Dans `phishing_validation`, la présence d'une URL est corrélée à la classe ; 49 % des messages ont une URL.
-- Dans le pilote CEAS-only, la couverture est équilibrée (70 % des positifs et 72,5 % des négatifs).
-- Dans ce pilote, 12 positifs sur 40 ne contiennent pas d'URL. Un modèle strictement URL-only ne peut pas les détecter à partir des caractéristiques URL.
-
-`url_features.reverse_defang()` normalise notamment `hxxp(s)://` vers `http(s)://`, `[.]` vers `.`, `[:]` vers `:` et `[@]` vers `@`. Cette canonicalisation est appliquée avant l'extraction des URLs dans les évaluations concernées.
-
-Le test `url_defang` indique que la faiblesse initialement observée venait de l'extraction/canonicalisation plutôt que nécessairement du classifieur URL. Les obfuscations Unicode (homoglyphes, caractères zero-width) ne sont pas couvertes par les vérifications rapportées ici.
-
-## 1.6 Provenance et limites d'audit
-
-- `exp42_provenance.json` rapporte `exact_overlap = {train: 0, val: 0, test: 0}`.
-- `url_only_training.json` documente la sélection du seuil sur validation.
-- `near_duplicate_audit.py` n'a pas été exécuté sur le pilote CEAS.
-
-L'absence de recouvrement exact ne prouve pas l'absence de doublons proches ou de similarités entre messages.
+L'objectif est de comparer quatre stratégies : **texte seul**, **URL seule**, **Late Fusion** et **Fusion OU URL**. Les expériences comprennent une évaluation interne sur CEAS, une évaluation sur un jeu de test supplémentaire et un test externe sur PhishFuzzer.
 
 ---
 
-# 2. Expérience Late Fusion — Texte, URL et combinaison
+## 2. Données et protocole expérimental
 
-## 2.1 Objectif
+### 2.1 Entraînement et validation
 
-Cette expérience compare quatre stratégies :
-1. **Texte seul** : classification du sujet et du corps de l'email ;
-2. **URL seule** : classification à partir des caractéristiques extraites des URLs ;
-3. **Fusion** : combinaison des probabilités du modèle texte et du modèle URL ;
-4. **Fusion OU URL** : un email est signalé si la fusion ou le modèle URL seul le signale.
+Les modèles sont entraînés à partir du split CEAS groupé :
 
-L'objectif est de vérifier si les informations issues des URLs apportent un signal complémentaire au contenu textuel, notamment lorsque certains emails ne contiennent pas de lien.
+| Sous-ensemble | Utilisation |
+|---|---|
+| `ceas_group:train` | Entraînement des modèles |
+| `ceas_group:validation` | Sélection des seuils |
+| `ceas_group:test` | Évaluation interne |
 
-## 2.2 Entraînement et sélection des seuils
+Les seuils sont choisis sur la validation avec la règle `max_recall_at_fpr` et une contrainte cible `max_fpr = 0.05`. Les seuils sauvegardés sont ensuite réutilisés sur les jeux de test externes, sans réglage sur ces jeux.
 
-Les modèles sont entraînés sur le split CEAS groupé :
-- Entraînement : `ceas_group:train` ;
-- Validation : `ceas_group:validation` ;
-- Test interne : `ceas_group:test`.
+Pour la fusion, les probabilités des modèles de base utilisées pour entraîner le méta-classifieur sont produites en **Out-of-Fold (OOF)**. Lorsque les groupes sont fournis, la validation croisée utilise `StratifiedGroupKFold`. Les groupes sont construits à partir du domaine de la première URL extraite ; les emails sans URL reçoivent un identifiant individuel.
 
-Les seuils sont sélectionnés sur la validation avec la règle `max_recall_at_fpr` et une contrainte cible `max_fpr = 0.05`. Les seuils sauvegardés sont ensuite appliqués aux jeux de test sans réajustement sur ces jeux.
+### 2.2 Jeux d'évaluation
 
-Pour la fusion, les probabilités utilisées pour entraîner le méta-classifieur sont obtenues par **Out-of-Fold (OOF)**. Lorsque les groupes sont fournis, la validation croisée utilise `StratifiedGroupKFold`. Les groupes sont construits à partir du domaine enregistré de la première URL extraite ; les emails sans URL reçoivent un identifiant de groupe individuel.
+Trois évaluations sont rapportées :
 
-## 2.3 Architecture de la Late Fusion
+1. **CEAS test** : évaluation interne sur le test du split CEAS groupé.
+2. **Autre test** : évaluation sur `data/phishing_validation/processed/test.parquet`.
+3. **PhishFuzzer** : test externe sur 178 emails anglais, dont 91 phishing et 87 légitimes.
 
-Le modèle texte utilise un pipeline TF-IDF avec régression logistique. Les URLs sont masquées avant la vectorisation.
+Le jeu Nazario est également utilisé dans `exp_fusion.py`. Pour ce jeu, le script présenté ici calcule la proportion d'emails prédits comme phishing ; cette mesure est un taux de prédiction et non un rappel, car elle ne compare pas les prédictions aux labels.
 
-Le modèle URL est construit avec `make_model_v2` ; la configuration utilisée par défaut dans l'expérience est `ens`.
+---
 
-Le méta-classifieur reçoit trois caractéristiques :
+## 3. Modèles comparés
+
+### 3.1 Texte seul
+
+Le modèle texte utilise un pipeline composé de :
+
+1. Masquage des URLs dans le texte ;
+2. Vectorisation TF-IDF avec unigrammes et bigrammes ;
+3. Régression logistique.
+
+Le masquage vise à éviter que le modèle texte apprenne directement les caractéristiques des URLs, afin de distinguer le signal lexical du signal provenant des liens.
+
+### 3.2 URL seule
+
+Le modèle URL utilise `make_model_v2` depuis `url_models_v2.py`. Dans les expériences rapportées, le modèle URL utilisé par défaut est `ens`.
+
+Il prédit à partir des caractéristiques extraites des URLs présentes dans l'email. Lorsqu'aucune URL n'est détectée, le modèle ne dispose pas d'information URL exploitable.
+
+### 3.3 Late Fusion texte + URL
+
+La fusion combine les probabilités fournies par les deux modèles de base. Le méta-classifieur reçoit trois caractéristiques :
 
 \[
 z = [\operatorname{logit}(p_{\text{text}}),
 h \times \operatorname{logit}(p_{\text{URL}}), h]
 \]
 
-où \(p_{\text{text}}\) et \(p_{\text{URL}}\) sont les probabilités phishing des deux modèles, et \(h=1\) si une URL est détectée, sinon \(h=0\). La fonction logit est définie par \(\operatorname{logit}(p)=\log(p/(1-p))\).
+avec :
 
-Lorsque l'email ne contient pas d'URL détectée, la contribution URL est neutralisée. La fusion peut donc exploiter le texte même en l'absence de lien.
+- \(p_{\text{text}}\) : probabilité de phishing prédite par le modèle texte ;
+- \(p_{\text{URL}}\) : probabilité de phishing prédite par le modèle URL ;
+- \(h=1\) si une URL est détectée, et \(h=0\) sinon ;
+- \(\operatorname{logit}(p)=\log(p/(1-p))\).
 
-Le méta-classifieur est une régression logistique entraînée sur les prédictions OOF. Après cette étape, les modèles de base sont réentraînés sur l'ensemble du train.
+Lorsque l'email ne contient pas d'URL détectée, la contribution URL est neutralisée. Le modèle de fusion peut donc continuer à exploiter le contenu textuel du message.
 
-**Fusion OU URL** n'est pas un modèle entraîné supplémentaire : c'est une règle de décision qui combine les prédictions binaires de la fusion et du modèle URL.
+Le méta-classifieur est une régression logistique entraînée sur les prédictions OOF. Les modèles de base sont ensuite réentraînés sur l'ensemble du train.
 
-## 2.4 Résultats sur CEAS et le jeu de test supplémentaire
+### 3.4 Fusion OU URL
 
-Résultats rapportés par `exp_fusion.py` :
+Cette stratégie applique une règle de décision : un email est signalé si le modèle de fusion **ou** le modèle URL seul le classe comme phishing.
 
-| Modèle | CEAS F1 | CEAS Recall | CEAS FPR | Autre F1 | Autre Recall | Autre FPR | Taux prédit phishing sur Nazario |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Texte | 0,985 | 0,999 | 0,028 | 0,688 | 1,000 | 0,917 | 0,608 |
-| URL | 0,772 | 0,633 | 0,007 | 0,000 | 0,000 | 0,000 | 0,007 |
-| Fusion | 0,986 | 0,997 | 0,025 | 0,715 | 1,000 | 0,809 | 0,508 |
-| Fusion OU URL | 0,983 | 0,997 | 0,032 | 0,715 | 1,000 | 0,809 | 0,510 |
-
-Le jeu de test supplémentaire correspond à `data/phishing_validation/processed/test.parquet`.
-
-**Interprétation :**
-- Sur CEAS, texte et fusion obtiennent des résultats proches. Ces différences faibles ne démontrent pas à elles seules une supériorité statistique de la fusion.
-- Sur le jeu supplémentaire, le rappel est de 1,0 pour le texte et la fusion, mais le FPR est très élevé : 0,917 pour le texte et 0,809 pour la fusion.
-- La fusion réduit le FPR par rapport au texte seul sur ce jeu, mais un FPR de 0,809 reste trop élevé pour un usage opérationnel.
-- Sur Nazario, le script calcule la proportion de messages prédits comme phishing. Cette valeur est un **taux de prédiction**, pas un rappel, car ce calcul n'utilise pas les labels de vérité terrain.
-
-La figure `results/figures/fusion_comparaison.png`, générée par `exp_fusion.py`, compare les stratégies et inclut le test de conflit synthétique : des emails légitimes CEAS sans URL auxquels une URL Nazario est ajoutée. Ce test est un stress test artificiel, pas un scénario d'attaque collecté naturellement.
+Il ne s'agit pas d'un quatrième modèle entraîné indépendamment, mais d'une combinaison logique des deux décisions binaires.
 
 ---
 
-# 3. Évaluation externe sur PhishFuzzer
+## 4. Résultats de l'expérience de fusion
 
-## 3.1 Source et constitution du jeu
+### 4.1 Résultats sur CEAS et le jeu de test supplémentaire
 
-Le script `src/evaluation/test_phishfuzzer.py` utilise :
+Résultats obtenus avec `src/evaluation/exp_fusion.py` :
+
+| Modèle | CEAS F1 | CEAS rappel | CEAS FPR | Autre F1 | Autre rappel | Autre FPR |
+|---|---:|---:|---:|---:|---:|---:|
+| Texte | 0,985 | 0,999 | 0,028 | 0,688 | 1,000 | 0,917 |
+| URL | 0,772 | 0,633 | 0,007 | 0,000 | 0,000 | 0,000 |
+| Fusion | 0,986 | 0,997 | 0,025 | 0,715 | 1,000 | 0,809 |
+| Fusion OU URL | 0,983 | 0,997 | 0,032 | 0,715 | 1,000 | 0,809 |
+
+Le jeu « Autre » correspond à `data/phishing_validation/processed/test.parquet`.
+
+**Analyse :**
+
+- Sur le test CEAS, les résultats du texte seul et de la fusion sont très proches. La fusion atteint un F1 de 0,986 contre 0,985 pour le texte seul, mais son rappel est légèrement inférieur.
+- Le modèle URL seul obtient un FPR faible sur CEAS (0,007), mais son rappel est inférieur à celui du texte et de la fusion.
+- Sur le jeu « Autre », texte et fusion atteignent un rappel de 1,000, mais avec des FPR très élevés : 0,917 pour le texte et 0,809 pour la fusion.
+- La fusion réduit donc le FPR par rapport au texte seul sur ce jeu, mais le niveau de faux positifs reste trop important pour conclure à une utilisation opérationnelle fiable.
+
+La figure `results/figures/fusion_comparaison.png` présente la comparaison des approches et le test de conflit synthétique décrit dans le script. Ce dernier ajoute une URL issue de Nazario à des emails légitimes CEAS initialement sans URL. Il s'agit d'un test artificiel de comportement, et non d'un scénario réel collecté.
+
+### 4.2 Résultats sur Nazario
+
+Le script rapporte les proportions suivantes d'emails prédits comme phishing :
+
+| Modèle | Proportion prédite phishing |
+|---|---:|
+| Texte | 0,608 |
+| URL | 0,007 |
+| Fusion | 0,508 |
+| Fusion OU URL | 0,510 |
+
+Ces valeurs ne sont pas des mesures de rappel ou de F1. Elles indiquent uniquement la proportion de prédictions positives sur les emails fournis. Elles ne permettent donc pas, à elles seules, de comparer la qualité de détection sur Nazario.
+
+---
+
+## 5. Évaluation externe sur PhishFuzzer
+
+### 5.1 Constitution du sous-ensemble
+
+Le script `src/evaluation/test_phishfuzzer.py` utilise le fichier :
 
 `data/external/phishfuzzer/PhishFuzzer_emails_original_seed_v1.json`
 
-Les enregistrements sont filtrés avec :
+Les emails sont filtrés selon les critères suivants :
+
 - `Source = Manual` ;
 - `Language = en` ;
 - `Type` égal à `Phishing` ou `Valid`.
 
-Le sous-ensemble contient **178 emails anglais** : 91 phishing et 87 légitimes.
+Le sous-ensemble utilisé contient **178 emails anglais** :
 
-La source est attribuée à Toth, Gruschka et Bisztray, *PhishFuzzer*, arXiv:2511.21448. Le script indique une licence CC BY-NC 4.0.
+- 91 emails phishing ;
+- 87 emails légitimes.
 
-Le script rapporte un recouvrement de 0 avec `ceas_clean.csv` et `nazario_external.csv`, selon un contrôle basé sur le préfixe normalisé de 200 caractères du corps, pour 173 clés comparables. Ce contrôle ne suffit pas à exclure tous les doublons proches.
+Le script indique la source suivante : Toth, Gruschka et Bisztray, *PhishFuzzer*, arXiv:2511.21448. La licence indiquée est CC BY-NC 4.0.
 
-## 3.2 Deux représentations des mêmes emails
+Le script rapporte un recouvrement nul avec `ceas_clean.csv` et `nazario_external.csv` selon un contrôle fondé sur le préfixe normalisé de 200 caractères du corps, pour 173 clés comparables. Ce contrôle ne permet toutefois pas d'exclure tous les doublons proches.
+
+### 5.2 Deux représentations des mêmes emails
 
 Le test compare deux versions des mêmes 178 emails :
-- **`corps`** : sujet + corps, après suppression des marqueurs littéraux `[link]` ;
-- **`avec_liens`** : même sujet et même corps, avec les URLs du champ `URL` ajoutées à la fin du texte, sauf si la chaîne URL est déjà présente dans le corps.
 
-Les URLs ne sont jamais ouvertes. Cette représentation augmentée ne reconstitue pas le HTML/MIME original, les ancres ou la position des liens.
+- **`corps`** : sujet et corps du message, après suppression des marqueurs littéraux `[link]` ;
+- **`avec_liens`** : même sujet et même corps, avec les URLs du champ `URL` ajoutées à la fin du texte, sauf si l'URL est déjà présente dans le corps.
 
-Le nombre d'emails dans lesquels `extract_urls` détecte au moins une URL est :
+Les liens ne sont jamais ouverts.
+
+Nombre d'emails dans lesquels `extract_urls` détecte au moins une URL :
 
 | Représentation | Phishing avec URL | Légitimes avec URL |
 |---|---:|---:|
 | `corps` | 7 | 29 |
 | `avec_liens` | 72 | 77 |
 
-La suppression du marqueur `[link]` ne garantit donc pas que toutes les URLs soient absentes de `corps`.
+La suppression de `[link]` ne garantit donc pas que toutes les URLs soient absentes de la représentation `corps`.
 
-## 3.3 Résultats PhishFuzzer
+### 5.3 Résultats détaillés
 
 Les modèles et seuils sauvegardés par `exp_fusion.py` sont réutilisés. Aucun entraînement ni réglage de seuil n'est effectué sur PhishFuzzer.
 
-| Représentation | Modèle | TP | FN | FP | TN | F1 | Recall | FPR |
+| Représentation | Modèle | TP | FN | FP | TN | F1 | Rappel | FPR |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | corps | Texte | 64 | 27 | 36 | 51 | 0,670 | 0,703 | 0,414 |
 | corps | URL | 0 | 91 | 0 | 87 | 0,000 | 0,000 | 0,000 |
@@ -193,68 +180,67 @@ Les modèles et seuils sauvegardés par `exp_fusion.py` sont réutilisés. Aucun
 | avec_liens | Fusion | 67 | 24 | 38 | 49 | 0,684 | 0,736 | 0,437 |
 | avec_liens | Fusion OU URL | 68 | 23 | 38 | 49 | 0,690 | 0,747 | 0,437 |
 
-Les intervalles de confiance à 95 % calculés par la méthode de Wilson sont enregistrés dans `results/metrics/test_phishfuzzer.csv`.
+Les intervalles de confiance à 95 % calculés par la méthode de Wilson sont disponibles dans `results/metrics/test_phishfuzzer.csv`.
 
-### Interprétation
+### 5.4 Interprétation
 
 Sur la représentation `avec_liens` :
-- le modèle texte détecte 66 phishing sur 91 (rappel 72,5 %), avec un FPR de 41,4 % ;
-- le modèle URL détecte 6 phishing sur 91 (rappel 6,6 %), sans faux positif dans cet échantillon ;
-- la fusion détecte 67 phishing sur 91 (rappel 73,6 %), mais son FPR monte à 43,7 % ;
-- la règle Fusion OU URL détecte 68 phishing sur 91 (rappel 74,7 %), avec le même FPR de 43,7 %.
 
-La fusion gagne donc un email phishing par rapport au texte seul, mais produit deux faux positifs supplémentaires. La règle Fusion OU URL gagne deux détections supplémentaires, tout en conservant 38 faux positifs. Ces écarts restent modestes et ne démontrent pas une amélioration globale de la fusion.
+- **Texte seul** détecte 66 emails phishing sur 91 : rappel de 72,5 %, avec un FPR de 41,4 %.
+- **URL seule** détecte 6 emails phishing sur 91 : rappel de 6,6 %, sans faux positif observé dans cet échantillon.
+- **Fusion** détecte 67 emails phishing sur 91 : rappel de 73,6 %, mais son FPR atteint 43,7 %.
+- **Fusion OU URL** détecte 68 emails phishing sur 91 : rappel de 74,7 %, avec un FPR de 43,7 %.
 
-Le faible rappel du modèle URL suggère que les caractéristiques URL apprises sur CEAS se transfèrent difficilement à cet échantillon PhishFuzzer. Des vérifications supplémentaires sont nécessaires pour distinguer un décalage de distribution d'un problème d'extraction ou de représentation des URLs.
+La fusion gagne un email phishing par rapport au texte seul, mais produit deux faux positifs supplémentaires. La règle Fusion OU URL gagne deux détections supplémentaires, tout en conservant 38 faux positifs. Les gains de rappel sont donc modestes et s'accompagnent d'une hausse du FPR.
 
-**Point de contrôle :** les prédictions du modèle texte changent entre `corps` et `avec_liens` (64 à 66 TP), alors que le pipeline masque les URLs. Si toutes les URLs ajoutées étaient reconnues et masquées de manière identique, les entrées du modèle texte devraient rester identiques. Il faut donc comparer les textes après `MaskUrls` dans les deux versions avant d'attribuer cette différence à l'apport des URLs.
+Le faible rappel du modèle URL suggère que les caractéristiques URL apprises sur CEAS se transfèrent difficilement à cet échantillon PhishFuzzer. Il faut encore vérifier si cette difficulté vient d'un décalage de distribution, de l'extraction des URLs ou de leur représentation.
 
-La figure `results/figures/test_phishfuzzer.png`, générée par `test_phishfuzzer.py`, compare le rappel et le FPR des quatre stratégies dans les deux représentations.
+**Vérification à effectuer :** les prédictions du modèle texte changent entre `corps` et `avec_liens` (64 puis 66 vrais positifs), alors que le pipeline texte masque les URLs. Si les URLs ajoutées étaient toutes reconnues puis masquées de façon identique, les entrées du modèle texte devraient rester identiques. Il faut donc comparer les textes après `MaskUrls` dans les deux versions avant d'attribuer les différences à l'ajout des liens.
 
----
-
-# 4. Limites générales
-
-1. **Taille de PhishFuzzer :** le sous-ensemble contient 178 emails seulement ; les métriques restent sensibles à quelques exemples.
-2. **Reconstruction des emails :** `avec_liens` ajoute les URLs du champ `URL` à la fin du texte. Il ne reconstitue pas le HTML/MIME original, les ancres ou la position des liens.
-3. **Masquage des URLs :** retirer `[link]` ne garantit pas que le corps ne contienne plus de lien. La cohérence du masquage entre les deux représentations doit être auditée.
-4. **Généralisation :** les FPR élevés sur les jeux externes montrent que les seuils déterminés sur CEAS ne garantissent pas le même comportement sur d'autres corpus.
-5. **Doublons :** les contrôles de recouvrement exact ou par préfixe ne remplacent pas un audit complet des doublons proches.
-6. **Significativité :** les petites différences de rappel entre texte et fusion ne suffisent pas à conclure à une supériorité statistique. Une comparaison appariée sur les mêmes emails est nécessaire.
-7. **Test de conflit :** l'ajout d'une URL Nazario à des emails légitimes CEAS est un test synthétique, pas un scénario d'attaque naturellement collecté.
-8. **Exp42 :** les résultats du pilote de 80 emails sont exploratoires et ne doivent pas être comparés directement aux nouvelles expériences, car les données et protocoles diffèrent.
+La figure `results/figures/test_phishfuzzer.png` compare le rappel et le FPR des quatre stratégies dans les deux représentations.
 
 ---
 
-# 5. Reproduction
+## 6. Figures à intégrer dans le rapport ou l'article
+
+Les deux figures principales générées par les scripts sont :
+
+1. **`results/figures/fusion_comparaison.png`** — comparaison des modèles texte, URL, fusion et fusion OU URL dans l'expérience générale ;
+2. **`results/figures/test_phishfuzzer.png`** — comparaison du rappel et du FPR sur PhishFuzzer, pour les représentations `corps` et `avec_liens`.
+
+Ces deux figures doivent être interprétées avec les tableaux de métriques correspondants. La figure seule ne montre ni la taille des sous-ensembles ni les intervalles de confiance.
+
+---
+
+## 7. Limites et travaux à poursuivre
+
+Les résultats doivent être interprétés en tenant compte des limites suivantes :
+
+1. **Taille du test externe :** le sous-ensemble PhishFuzzer contient 178 emails seulement. Les métriques peuvent varier sensiblement avec quelques exemples.
+2. **Représentation des liens :** dans `avec_liens`, les URLs du champ `URL` sont ajoutées à la fin du texte. Cette opération ne reconstitue pas la structure HTML/MIME originale, les ancres ni la position des liens.
+3. **Masquage des URLs :** la suppression du marqueur `[link]` ne garantit pas l'absence de liens dans le corps. La cohérence du masquage entre les deux représentations doit être contrôlée.
+4. **Généralisation :** les FPR élevés sur le jeu de test supplémentaire et sur PhishFuzzer montrent que les seuils sélectionnés sur CEAS ne garantissent pas le même comportement sur d'autres corpus.
+5. **Doublons :** les contrôles effectués ne remplacent pas un audit complet des doublons proches.
+6. **Comparaison statistique :** les écarts de rappel entre texte et fusion sont faibles. Une comparaison appariée sur les mêmes emails est nécessaire avant de conclure à une supériorité.
+7. **Test de conflit :** l'ajout d'une URL Nazario à des emails légitimes CEAS est un test synthétique, pas un scénario naturellement collecté.
+8. **Seuils et domaine :** les seuils sont choisis sur CEAS validation. Une calibration spécifique sur un jeu externe ne doit pas être faite en utilisant le jeu de test final.
+
+### Travaux futurs
+
+- Vérifier le masquage effectif des URLs dans les deux représentations PhishFuzzer.
+- Auditer l'extraction et la normalisation des URLs sur les données externes.
+- Étudier le décalage de distribution entre CEAS et PhishFuzzer.
+- Évaluer les modèles sur un corpus externe plus large et plus diversifié.
+- Examiner les erreurs FP et FN afin d'identifier les types d'emails les plus difficiles.
+- Comparer les modèles avec une analyse statistique appariée.
+
+---
+
+## 8. Reproduction des expériences
 
 Exécuter les commandes depuis la racine du dépôt, dans l'environnement Python du projet.
 
-## 5.1 Exp42 — Expérience classique historique
-
-Entraînement des modèles URL :
-
-```powershell
-python src\models\train_url_features.py --train-source synthetic `
-  --synthetic-dir data\phishing_validation\processed `
-  --out-dir models\url `
-  --ablation --eval-test
-```
-
-Évaluation sur le pilote :
-
-```powershell
-python src\evaluation\eval_classical_exp42.py `
-  --manifest data\audit\cyb5_experiment38_pilot\pilot_manifest_ceas_only.csv `
-  --url-models models\url\url_lr_seed42.joblib `
-               models\url\url_rf_seed42.joblib `
-               models\url\url_rf_seed123.joblib `
-               models\url\url_rf_seed2026.joblib `
-  --synthetic-dir data\phishing_validation\processed `
-  --tfidf TFIDF_HISTORIQUE models\phishing_template_lr.joblib 0.44 synthetic
-```
-
-## 5.2 Entraînement et comparaison Late Fusion
+### 8.1 Entraînement et comparaison de la fusion
 
 ```powershell
 python src\evaluation\exp_fusion.py `
@@ -262,38 +248,48 @@ python src\evaluation\exp_fusion.py `
   --other-test data\phishing_validation\processed\test.parquet
 ```
 
-Ce script entraîne les modèles texte, URL et fusion sur le train CEAS groupé, sélectionne les seuils sur la validation CEAS, sauvegarde les modèles dans `models/fusion/`, enregistre `results/metrics/exp_fusion.csv` et génère `results/figures/fusion_comparaison.png`.
+Ce script :
+- entraîne les modèles texte, URL et fusion sur le train CEAS groupé ;
+- sélectionne les seuils sur la validation CEAS ;
+- sauvegarde les modèles et seuils dans `models/fusion/` ;
+- enregistre les métriques dans `results/metrics/exp_fusion.csv` ;
+- génère `results/figures/fusion_comparaison.png`.
 
-## 5.3 Test externe PhishFuzzer
+### 8.2 Test externe PhishFuzzer
 
-Après avoir exécuté `exp_fusion.py` et vérifié la présence des modèles sauvegardés :
+Après l'exécution de `exp_fusion.py` et la vérification des modèles sauvegardés :
 
 ```powershell
 python src\evaluation\test_phishfuzzer.py
 ```
 
-Ce script charge les modèles et seuils sauvegardés dans `models/fusion/`, évalue les 178 emails dans les deux représentations, calcule les matrices de confusion, F1, rappel, FPR et intervalles de confiance, puis enregistre :
-- `results/metrics/test_phishfuzzer.csv` ;
-- `results/figures/test_phishfuzzer.png`.
+Ce script :
+- charge les modèles et seuils depuis `models/fusion/` ;
+- évalue les 178 emails dans les deux représentations ;
+- calcule les matrices de confusion, F1, rappel, FPR et intervalles de confiance ;
+- enregistre `results/metrics/test_phishfuzzer.csv` ;
+- génère `results/figures/test_phishfuzzer.png`.
 
 ---
 
-# 6. Fichiers importants
+## 9. Fichiers principaux
 
 | Fichier | Rôle |
 |---|---|
-| `src/models/fusion_v2.py` | Architecture du modèle Late Fusion |
-| `src/evaluation/exp_fusion.py` | Entraînement, sélection des seuils et comparaison |
-| `src/evaluation/test_phishfuzzer.py` | Évaluation externe PhishFuzzer |
-| `results/metrics/exp_fusion.csv` | Résultats de l'expérience de fusion |
-| `results/metrics/test_phishfuzzer.csv` | Résultats détaillés PhishFuzzer |
-| `results/figures/fusion_comparaison.png` | Comparaison générale des approches |
-| `results/figures/test_phishfuzzer.png` | Comparaison sur PhishFuzzer |
-| `models/fusion/` | Modèles et seuils sauvegardés |
+| `src/models/fusion_v2.py` | Implémentation du modèle Late Fusion |
+| `src/evaluation/exp_fusion.py` | Entraînement, sélection des seuils et comparaison des stratégies |
+| `src/evaluation/test_phishfuzzer.py` | Évaluation externe sur PhishFuzzer |
+| `src/models/url_models_v2.py` | Construction des modèles URL |
+| `src/models/url_features.py` | Extraction et transformation des caractéristiques URL |
+| `results/metrics/exp_fusion.csv` | Métriques de l'expérience générale |
+| `results/metrics/test_phishfuzzer.csv` | Métriques détaillées de PhishFuzzer |
+| `results/figures/fusion_comparaison.png` | Figure de comparaison générale |
+| `results/figures/test_phishfuzzer.png` | Figure de l'évaluation PhishFuzzer |
+| `models/fusion/` | Modèles entraînés et seuils sauvegardés |
 
 ---
 
-# 7. Référence PhishFuzzer
+## 10. Référence PhishFuzzer
 
 T. Toth, A. Gruschka et D. Bisztray, *PhishFuzzer*, arXiv:2511.21448, 2025.
 
