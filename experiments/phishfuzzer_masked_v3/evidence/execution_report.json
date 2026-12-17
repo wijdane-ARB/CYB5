@@ -1,0 +1,37 @@
+{
+  "scope": "local_exploratory_masked_v3_not_formally_approved",
+  "status": "complete",
+  "formal_protocol_approval": "not_established",
+  "independent_reviews": "not_attested",
+  "payload_sha256": "51dad6ef1cc88d374045d3139a171b12af7a4deaba01674840b280a9d10d6df7",
+  "reference_lock_sha256": "1cd5c284097603ab645fdf77a70284f9546e077421b3ab524e8ec1967d1c7fba",
+  "image_ref": "sha256:34813436a071d1766b19f1523aaa15682bf9adb7f56e9e51059ce216fd3402c5",
+  "class_counts": {
+    "0": 71,
+    "1": 85
+  },
+  "publisher_labels_only": true,
+  "exact_original_subset_evaluated": false,
+  "clean_only": true,
+  "model_updates": false,
+  "runtime": {
+    "packages": {
+      "joblib": "1.6.0",
+      "numpy": "2.4.6",
+      "pandas": "3.1.1",
+      "pyarrow": "26.0.1",
+      "safetensors": "0.8.0",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.17.1",
+      "tokenizers": "0.23.3",
+      "torch": "2.15.0+cpu",
+      "transformers": "5.23.0"
+    },
+    "python": "3.11.9",
+    "device": "CPU",
+    "threads": 4,
+    "batch": 1,
+    "max_length": 256
+  },
+  "completed_at_utc": "2026-12-17T21:43:08.337918+00:00"
+}
