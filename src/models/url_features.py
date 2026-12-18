@@ -56,7 +56,7 @@ LABEL_CANDIDATES = ["label", "class", "target", "is_phishing"]
 
 
 def reverse_defang(text: str) -> str:
-    """Canonicalize link text for offline feature extraction; do not resolve it."""
+    """Reconvertit les URLs defangées (hxxp://evil[.]com) en forme canonique (http://evil.com)."""
     if not isinstance(text, str):
         return text
     out = text
