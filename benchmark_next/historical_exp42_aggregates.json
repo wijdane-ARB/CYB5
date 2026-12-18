@@ -1,0 +1,91 @@
+{
+  "scope": "Historical CEAS-only exploratory pilot; corpus labels; not an independent or shared final benchmark.",
+  "sample_count": 80,
+  "source": "CEAS-08",
+  "negative_count": 40,
+  "positive_count": 40,
+  "positive_url_coverage": 0.7,
+  "negative_url_coverage": 0.725,
+  "reported_exact_overlap": {
+    "train": 0,
+    "validation": 0,
+    "test": 0
+  },
+  "near_duplicate_audit_at_time": false,
+  "clean": [
+    {
+      "model": "URL_LR",
+      "threshold": 0.5,
+      "f1": 0.553,
+      "recall": 0.525,
+      "fpr": 0.375,
+      "median_latency_ms": 0.693,
+      "tn": 25,
+      "fp": 15,
+      "fn": 19,
+      "tp": 21
+    },
+    {
+      "model": "URL_RF",
+      "seeds": [
+        42,
+        123,
+        2026
+      ],
+      "threshold": 0.5,
+      "f1": 0.497,
+      "f1_sample_sd": 0.078,
+      "recall": 0.358,
+      "recall_sample_sd": 0.072,
+      "fpr": 0.075,
+      "median_latency_ms": 28.21
+    },
+    {
+      "model": "TFIDF_LR",
+      "threshold": 0.44,
+      "f1": 0.644,
+      "recall": 0.7,
+      "fpr": 0.475,
+      "median_latency_ms": 0.829,
+      "tn": 21,
+      "fp": 19,
+      "fn": 12,
+      "tp": 28
+    }
+  ],
+  "historical_conditional_flip_rates": [
+    {
+      "condition": "lexical_proxy",
+      "url_lr": null,
+      "url_rf": null,
+      "tfidf_lr": 0,
+      "denominators": {
+        "url_lr": 0,
+        "url_rf": 0,
+        "tfidf_lr": 2
+      }
+    },
+    {
+      "condition": "neutral_hidden_html",
+      "url_lr": 0,
+      "url_rf": 0,
+      "tfidf_lr": 0.179,
+      "denominators": {
+        "url_lr": 21,
+        "url_rf_seed_mean": 14.3,
+        "tfidf_lr": 28
+      }
+    },
+    {
+      "condition": "url_defang",
+      "url_lr": 0,
+      "url_rf": 0,
+      "tfidf_lr": 0.7,
+      "denominators": {
+        "url_lr": 21,
+        "url_rf_seed_mean": 14.3,
+        "tfidf_lr": 20
+      }
+    }
+  ]
+}

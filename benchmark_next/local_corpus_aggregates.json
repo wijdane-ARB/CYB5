@@ -1,0 +1,221 @@
+{
+  "CEAS": {
+    "group_distinct_split_keys_overlap": 0,
+    "group_exposure_rows": {
+      "test": 5297,
+      "train": 28425,
+      "validation": 5378
+    },
+    "positive_review_candidates": 253,
+    "positive_review_candidates_previously_used": 253,
+    "processed_by_label_and_exposure": {
+      "all": {
+        "0": 17305,
+        "1": 21795
+      },
+      "known_exact_exposure": {
+        "0": 17305,
+        "1": 21795
+      },
+      "remaining_after_exact": {}
+    },
+    "processed_normalized_duplicates": {
+      "cross_label_groups": 0,
+      "duplicate_rows_beyond_first": 137,
+      "normalized_unique": 38963
+    },
+    "raw_class_counts_spam_ham_not_phishing": {
+      "0": 17312,
+      "1": 21842
+    },
+    "raw_nonmatching_subject_body_not_eligible_without_raw_lineage_or_labels": true,
+    "raw_subject_body_exact_to_exposed_processed": {
+      "all": {
+        "0": 17312,
+        "1": 21842
+      },
+      "known_exact_exposure": {
+        "0": 17312,
+        "1": 21842
+      },
+      "remaining_after_exact": {}
+    },
+    "stage_a_both_agree_nonempty": 0,
+    "stage_a_judgments_present": [
+      0,
+      0
+    ],
+    "stage_a_keys_exposed": 80
+  },
+  "Enron": {
+    "candidate_review_status": {
+      "unreviewed": 4616
+    },
+    "historic_label_provenance": {
+      "single_reviewer_provisional": 81
+    },
+    "lexical_overlap_with_old_external_and_exp43": {
+      "exact_query_rows": 281,
+      "near_only_query_rows": 15,
+      "near_query_rows": 15,
+      "no_match_query_rows": 4320,
+      "query_rows": 4616,
+      "reference_rows": 4025
+    },
+    "processed_exact": {
+      "all": {
+        "0": 4616
+      },
+      "known_exact_exposure": {
+        "0": 281
+      },
+      "remaining_after_exact": {
+        "0": 4335
+      }
+    },
+    "processed_normalized_duplicates": {
+      "cross_label_groups": 0,
+      "duplicate_rows_beyond_first": 0,
+      "normalized_unique": 4616
+    },
+    "raw_archive_present": true,
+    "raw_has_no_complete_independent_binary_labels": true
+  },
+  "MeAJOR": {
+    "local_upstream": {
+      "label": {
+        "0.0": 60650,
+        "1.0": 48034,
+        "None": 1
+      },
+      "rows": 108685,
+      "source": {
+        "None": 1,
+        "trec5": 49583,
+        "trec6": 15005,
+        "trec7": 44096
+      }
+    },
+    "prior_partitions": {
+      "test": {
+        "label": {
+          "0": 19324,
+          "1": 23868
+        },
+        "rows": 43192,
+        "source": {
+          "trec7": 43192
+        }
+      },
+      "train": {
+        "label": {
+          "0": 27359,
+          "1": 19225
+        },
+        "rows": 46584,
+        "source": {
+          "trec5": 46584
+        }
+      },
+      "validation": {
+        "label": {
+          "0": 11175,
+          "1": 3502
+        },
+        "rows": 14677,
+        "source": {
+          "trec6": 14677
+        }
+      }
+    },
+    "raw_unselected_not_certified_phishing_or_unused": true
+  },
+  "Nazario": {
+    "near_check_on_processed_remainder": "not applicable: no processed remainder",
+    "processed_exact": {
+      "all": {
+        "1": 1564
+      },
+      "known_exact_exposure": {
+        "1": 1564
+      },
+      "remaining_after_exact": {}
+    },
+    "processed_normalized_duplicates": {
+      "cross_label_groups": 0,
+      "duplicate_rows_beyond_first": 12,
+      "normalized_unique": 1552
+    },
+    "raw_counts": {
+      "1": 1565
+    },
+    "raw_subject_body_exact_to_processed": {
+      "all": {
+        "1": 1565
+      },
+      "known_exact_exposure": {
+        "1": 1565
+      },
+      "remaining_after_exact": {}
+    }
+  },
+  "SpaPhish": {
+    "all": {
+      "0": 664,
+      "1": 731
+    },
+    "normalized": {
+      "cross_label_groups": 0,
+      "duplicate_rows_beyond_first": 0,
+      "normalized_unique": 1395
+    },
+    "prior_evaluation_total_markers": [
+      "samples"
+    ],
+    "row_level_unused_not_demonstrated": true
+  },
+  "approved": false,
+  "new_inference_run": false,
+  "synthetic_validation": {
+    "original_exploratory": {
+      "label": {
+        "0": 77,
+        "1": 23
+      },
+      "rows": 100,
+      "source": {
+        "original_v1": 100
+      }
+    },
+    "test": {
+      "label": {
+        "0": 157,
+        "1": 159
+      },
+      "rows": 316,
+      "source": {
+        "generated_v3": 316
+      }
+    },
+    "train": {
+      "label": {
+        "0": 632,
+        "1": 675
+      },
+      "rows": 1307,
+      "source": {
+        "generated_v3": 1307
+      }
+    },
+    "validation": {
+      "label": {
+        "0": 134,
+        "1": 143
+      },
+      "rows": 277,
+      "source": {
+        "generated_v3": 277
+      }
+    }
+  }
+}

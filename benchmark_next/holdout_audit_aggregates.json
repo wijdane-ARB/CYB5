@@ -1,0 +1,342 @@
+{
+  "eligible": 126,
+  "exp43_verified": true,
+  "final_scores_run": false,
+  "labels": {
+    "LEGITIMATE": 73,
+    "PHISHING": 53,
+    "SPAM_BULK": 25,
+    "UNCERTAIN": 9
+  },
+  "overlap": {
+    "enron_review_sample": {
+      "all": {
+        "exact_pairs": 60,
+        "matched_rows": 60,
+        "near_only_pairs": 0,
+        "reference_rows": 81
+      },
+      "binary": {
+        "exact_pairs": 60,
+        "matched_rows": 60,
+        "near_only_pairs": 0,
+        "reference_rows": 81
+      }
+    },
+    "exp42_ceas_reconstructed": {
+      "all": {
+        "exact_pairs": 0,
+        "matched_rows": 3,
+        "near_only_pairs": 5,
+        "reference_rows": 80
+      },
+      "binary": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 80
+      }
+    },
+    "exp43_calibration": {
+      "all": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 76
+      },
+      "binary": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 76
+      }
+    },
+    "exp43_development_before_pruning": {
+      "all": {
+        "exact_pairs": 0,
+        "matched_rows": 2,
+        "near_only_pairs": 2,
+        "reference_rows": 440
+      },
+      "binary": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 440
+      }
+    },
+    "exp43_diagnostic": {
+      "all": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 76
+      },
+      "binary": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 76
+      }
+    },
+    "exp43_training": {
+      "all": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 228
+      },
+      "binary": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 228
+      }
+    },
+    "historical_external_v1": {
+      "all": {
+        "exact_pairs": 120,
+        "matched_rows": 120,
+        "near_only_pairs": 23,
+        "reference_rows": 1633
+      },
+      "binary": {
+        "exact_pairs": 113,
+        "matched_rows": 113,
+        "near_only_pairs": 19,
+        "reference_rows": 1633
+      }
+    },
+    "historical_external_v2": {
+      "all": {
+        "exact_pairs": 120,
+        "matched_rows": 120,
+        "near_only_pairs": 23,
+        "reference_rows": 1632
+      },
+      "binary": {
+        "exact_pairs": 113,
+        "matched_rows": 113,
+        "near_only_pairs": 19,
+        "reference_rows": 1632
+      }
+    },
+    "historical_v5": {
+      "all": {
+        "exact_pairs": 60,
+        "matched_rows": 60,
+        "near_only_pairs": 3,
+        "reference_rows": 120
+      },
+      "binary": {
+        "exact_pairs": 53,
+        "matched_rows": 53,
+        "near_only_pairs": 2,
+        "reference_rows": 120
+      }
+    },
+    "meajor_test": {
+      "all": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 43192
+      },
+      "binary": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 43192
+      }
+    },
+    "meajor_train": {
+      "all": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 46584
+      },
+      "binary": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 46584
+      }
+    },
+    "meajor_validation": {
+      "all": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 14677
+      },
+      "binary": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 14677
+      }
+    },
+    "pilot38": {
+      "all": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 160
+      },
+      "binary": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 160
+      }
+    },
+    "spaphish_historical": {
+      "all": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 1395
+      },
+      "binary": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 1395
+      }
+    },
+    "spaphish_historical_body_only": {
+      "all": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 1395
+      },
+      "binary": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 1395
+      }
+    },
+    "synthetic_original": {
+      "all": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 100
+      },
+      "binary": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 100
+      }
+    },
+    "synthetic_test": {
+      "all": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 316
+      },
+      "binary": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 316
+      }
+    },
+    "synthetic_train": {
+      "all": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 1307
+      },
+      "binary": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 1307
+      }
+    },
+    "synthetic_validation": {
+      "all": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 277
+      },
+      "binary": {
+        "exact_pairs": 0,
+        "matched_rows": 0,
+        "near_only_pairs": 0,
+        "reference_rows": 277
+      }
+    }
+  },
+  "partition_sizes": {
+    "calibration": 76,
+    "diagnostic": 76,
+    "training": 228
+  },
+  "provenance": {
+    "annotation_status": {
+      "pending_review": 160
+    },
+    "confidence": {
+      "low": 9,
+      "medium": 151
+    },
+    "evidence_mentions_ai": 160,
+    "historical_exposure": {
+      "not_certified_unseen": 40,
+      "previous_manifest": 120
+    },
+    "independent_review_certified": false,
+    "note_present": 160,
+    "prior_annotation_status": {
+      "": 100,
+      "single_reviewer_provisional": 60
+    },
+    "review_vs_corpus_label": {
+      "HAM_CANDIDATE -> LEGITIMATE": 13,
+      "HAM_CANDIDATE -> SPAM_BULK": 7,
+      "LEGITIMATE -> LEGITIMATE": 60,
+      "PHISHING -> PHISHING": 53,
+      "PHISHING -> UNCERTAIN": 7,
+      "UNVERIFIED_SPAM -> SPAM_BULK": 18,
+      "UNVERIFIED_SPAM -> UNCERTAIN": 2
+    }
+  },
+  "results_scope": "development diagnostic only",
+  "source_labels": {
+    "CEAS": {
+      "LEGITIMATE": 13,
+      "SPAM_BULK": 25,
+      "UNCERTAIN": 2
+    },
+    "Enron": {
+      "LEGITIMATE": 60
+    },
+    "Nazario": {
+      "PHISHING": 53,
+      "UNCERTAIN": 7
+    }
+  },
+  "within": {
+    "all": {
+      "exact_pairs": 0,
+      "label_conflicts": 0,
+      "matched_rows": 0,
+      "near_only_pairs": 0
+    },
+    "binary": {
+      "exact_pairs": 0,
+      "label_conflicts": 0,
+      "matched_rows": 0,
+      "near_only_pairs": 0
+    }
+  }
+}

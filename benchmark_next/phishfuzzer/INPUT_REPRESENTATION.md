@@ -1,0 +1,15 @@
+# Common input proposal: English descriptive track (not approved for execution)
+
+## Recommendation
+Use one audited plain-text, inert representation for all frozen detectors. Normalize subject + body to LF, omit sender and collection metadata, remove existing native/embedded links and the publisher's literal [link] marker uniformly, and append the same reserved nonfunctional token once for each strictly accepted, deduplicated native URL. Use the same construction for both labels. Do not infer missing links, silently repair malformed fields or follow destinations. A canonical key is for duplicate auditing only; it is not a model input. Plain text contains no executable markup. No output includes source link strings.
+
+Evaluate only the same eligible messages for each model, selected before predictions. The text detectors then get the same body and link-count cues; Exp42 keeps its exact extraction and email-level scoring rather than adding a URL-by-URL vote. This makes execution compatible with inert guards at the **input-format** level only. The old common runner's two-source admission rule and pinned track still do not cover a single-source English run. Require a separately approved, reviewed entry point, valid model runtime isolation, reviewed human labels, and a private locked manifest. Do not bypass or change existing gates.
+
+| Representation | Advantage | Limitation / decision |
+|---|---|---|
+| Original sanitized-publisher subject+body | Closest to published textual context | Markers are asymmetrical and URL coverage is very unequal; not suitable as-is. |
+| Native URL field alone | Preserves published URL structure for a string-only URL audit | No email context for text models; may disagree with body evidence. Native links stay private and are never passed to the currently guarded runner. |
+| Uniform same-count inert text | Same inert bytes for all frozen model interfaces; preserves textual context and eligible link count | Exp42 loses native structure. All 141 strict native-URL rows changed feature vectors in the audit. Link count may itself reflect collection. Report as a restricted descriptive baseline, not real-URL detection or adversarial robustness. |
+| Separate modality inputs | In principle retains private native lexical URL features and contextual text on the same IDs | Requires separate design, evidence of comparability, and isolation review; not implemented or approved. Do not mix its metrics with a common-input comparison. |
+
+For unpaired or missing URLs report reason and class counts before freeze. For failures report operational coverage and keep definitions fixed; never silently treat a failure as legitimate. If a controlled LF/CRLF format check is separately approved, compare only exact pairs and call it representation sensitivity. Compare F1/FPR/latency and confidence intervals on the fixed common samples. Exp43 and all historical experiments remain unchanged. This is an audit proposal: no scoring, thresholds, model changes, or cohort finalized.

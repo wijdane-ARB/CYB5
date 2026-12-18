@@ -1,0 +1,165 @@
+{
+  "approved": false,
+  "candidate": "SpearPhishMX v2",
+  "classes": {
+    "legitimate": {
+      "date_present": 0,
+      "metadata_url_count_positive": 947,
+      "nonempty_defanged_url_list": 947,
+      "syntactic_url_marker_in_body": 317,
+      "total": 1115,
+      "usable_subject_and_body": 1113
+    },
+    "spear_phishing": {
+      "date_present": 0,
+      "metadata_url_count_positive": 1889,
+      "nonempty_defanged_url_list": 1889,
+      "syntactic_url_marker_in_body": 1611,
+      "total": 1891,
+      "usable_subject_and_body": 1891
+    }
+  },
+  "distinct_opaque_ids": 3005,
+  "doi": "10.17632/h4bxjk84jb.2",
+  "independently_verified_operational_rows": null,
+  "inference_run": false,
+  "license": "CC BY 4.0",
+  "near_involved_rows": 583,
+  "near_pairs": 1451,
+  "near_pairs_label_conflict": 198,
+  "normalized_conflicting_groups": 0,
+  "normalized_exact_pairs": 2,
+  "normalized_unique": 3004,
+  "per_row_provenance_fields": [],
+  "per_row_source_fields": [],
+  "prior_exposure_checks": {
+    "ceas_processed_all": {
+      "exact_candidate_rows": 0,
+      "near_candidate_rows": 0,
+      "near_only_candidate_rows": 0,
+      "reference_rows": 39100
+    },
+    "enron_processed_all": {
+      "exact_candidate_rows": 0,
+      "near_candidate_rows": 0,
+      "near_only_candidate_rows": 0,
+      "reference_rows": 4616
+    },
+    "exp43_all_development_and_evaluation": {
+      "exact_candidate_rows": 0,
+      "near_candidate_rows": 0,
+      "near_only_candidate_rows": 0,
+      "reference_rows": 600
+    },
+    "historical_external_v1": {
+      "exact_candidate_rows": 0,
+      "near_candidate_rows": 0,
+      "near_only_candidate_rows": 0,
+      "reference_rows": 1633
+    },
+    "historical_external_v2": {
+      "exact_candidate_rows": 0,
+      "near_candidate_rows": 0,
+      "near_only_candidate_rows": 0,
+      "reference_rows": 1632
+    },
+    "historical_pilot38": {
+      "exact_candidate_rows": 0,
+      "near_candidate_rows": 0,
+      "near_only_candidate_rows": 0,
+      "reference_rows": 160
+    },
+    "historical_spaphish": {
+      "exact_candidate_rows": 0,
+      "near_candidate_rows": 366,
+      "near_only_candidate_rows": 366,
+      "reference_rows": 1395
+    },
+    "historical_spaphish_body_only": {
+      "exact_candidate_rows": 0,
+      "near_candidate_rows": 256,
+      "near_only_candidate_rows": 256,
+      "reference_rows": 1395
+    },
+    "historical_v5": {
+      "exact_candidate_rows": 0,
+      "near_candidate_rows": 0,
+      "near_only_candidate_rows": 0,
+      "reference_rows": 120
+    },
+    "meajor_test": {
+      "exact_candidate_rows": 0,
+      "near_candidate_rows": 0,
+      "near_only_candidate_rows": 0,
+      "reference_rows": 43192
+    },
+    "meajor_train": {
+      "exact_candidate_rows": 0,
+      "near_candidate_rows": 0,
+      "near_only_candidate_rows": 0,
+      "reference_rows": 46584
+    },
+    "meajor_validation": {
+      "exact_candidate_rows": 0,
+      "near_candidate_rows": 0,
+      "near_only_candidate_rows": 0,
+      "reference_rows": 14677
+    },
+    "nazario_processed_all": {
+      "exact_candidate_rows": 0,
+      "near_candidate_rows": 0,
+      "near_only_candidate_rows": 0,
+      "reference_rows": 1564
+    },
+    "synthetic_original_exploratory": {
+      "exact_candidate_rows": 0,
+      "near_candidate_rows": 0,
+      "near_only_candidate_rows": 0,
+      "reference_rows": 100
+    },
+    "synthetic_test": {
+      "exact_candidate_rows": 0,
+      "near_candidate_rows": 0,
+      "near_only_candidate_rows": 0,
+      "reference_rows": 316
+    },
+    "synthetic_train": {
+      "exact_candidate_rows": 0,
+      "near_candidate_rows": 0,
+      "near_only_candidate_rows": 0,
+      "reference_rows": 1307
+    },
+    "synthetic_validation": {
+      "exact_candidate_rows": 0,
+      "near_candidate_rows": 0,
+      "near_only_candidate_rows": 0,
+      "reference_rows": 277
+    }
+  },
+  "public_supplement_members": [
+    "spearphishmx_qc_summary.py",
+    "requirements.txt",
+    "README.txt"
+  ],
+  "reference_checksum": "12c4f5fbd6458fe0a73f44db4abd634f04055e64e40d8d104f7cece5ce53ae32",
+  "release_checksum_verified": true,
+  "schema_fields": [
+    "hash",
+    "id_original",
+    "etiqueta",
+    "asunto",
+    "cuerpo_sanitizado",
+    "fecha",
+    "conteo_urls",
+    "urls_desactivadas",
+    "dirigido_a_persona_v2",
+    "destinatario_detectado_v2",
+    "destinatario_tiene_apellido_v2",
+    "destinatario_normalizado",
+    "conteo_adjuntos",
+    "tipos_adjuntos",
+    "tamano_total_adjuntos",
+    "tamanos_adjuntos",
+    "conteo_saltos"
+  ]
+}

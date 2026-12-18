@@ -1,0 +1,110 @@
+{
+  "disagreement": {
+    "lexical_body": {
+      "parsed_rows": {
+        "Phishing": 5,
+        "Valid": 27
+      },
+      "both": {
+        "Phishing": 4,
+        "Valid": 26
+      },
+      "disjoint": {
+        "Phishing": 2,
+        "Valid": 12
+      }
+    },
+    "lexical_subject_body": {
+      "parsed_rows": {
+        "Phishing": 5,
+        "Valid": 27
+      },
+      "both": {
+        "Phishing": 4,
+        "Valid": 26
+      },
+      "disjoint": {
+        "Phishing": 2,
+        "Valid": 11
+      }
+    },
+    "exp42_body": {
+      "parsed_rows": {
+        "Phishing": 5,
+        "Valid": 27
+      },
+      "both": {
+        "Phishing": 4,
+        "Valid": 26
+      },
+      "disjoint": {
+        "Phishing": 2,
+        "Valid": 12
+      }
+    },
+    "exp42_subject_body": {
+      "parsed_rows": {
+        "Phishing": 5,
+        "Valid": 27
+      },
+      "both": {
+        "Phishing": 4,
+        "Valid": 26
+      },
+      "disjoint": {
+        "Phishing": 2,
+        "Valid": 11
+      }
+    }
+  },
+  "lexical_body_only_disagreements": {
+    "Phishing": 0,
+    "Valid": 1
+  },
+  "exp42_subject_body_only_disagreements": {
+    "Phishing": 0,
+    "Valid": 0
+  },
+  "grouping": {
+    "candidate_rows": {
+      "Phishing": 91,
+      "Valid": 87
+    },
+    "text_groups": 172,
+    "text_native_groups": 170,
+    "combined_groups": 169,
+    "text_edges": 6,
+    "native_url_edges": 2,
+    "exp42_body_edges": 3,
+    "lex_body_edges": 3,
+    "union_url_edges": 4,
+    "cross_representation_only_edges": 0,
+    "mixed_label_groups": 0,
+    "mixed_label_rows": {
+      "Phishing": 0,
+      "Valid": 0
+    },
+    "publisher_native_exact_rows": {
+      "Phishing": 0,
+      "Valid": 1
+    },
+    "publisher_any_representation_exact_rows": {
+      "Phishing": 0,
+      "Valid": 1
+    },
+    "quarantine_family_rows": {
+      "Phishing": 0,
+      "Valid": 1
+    },
+    "review_rows_after_quarantine": {
+      "Phishing": 91,
+      "Valid": 86
+    },
+    "candidate_strict_native_groups_after_quarantine": {
+      "Phishing": 64,
+      "Valid": 71
+    }
+  },
+  "predictions": 0,
+  "cohort_frozen": false
+}

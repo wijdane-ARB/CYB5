@@ -1,4 +1,19 @@
 ---
+
+
+## Mise à jour du 4 décembre 2026
+
+**Cible expérimentale : 11 décembre. Remise finale : 16 décembre 2026.**
+
+- **Terminé, gelé.** L'Expérience 43 compare l'adaptation et la calibration (42, 123 et 2026) sur 76 messages de diagnostic interne. F1 : 0,713 au seuil fixe avant adaptation, 0,861 après adaptation. Ce n'est pas un test externe et les corpus sont confondus avec les classes. Voir le [rapport et les ablations](../scripts/exp43_clean_v1/README.md).
+- **Intégré sans relancer les modèles.** Le pipeline reprend les implémentations Qwen, TF-IDF et URL LR/RF existantes. Les résultats historiques exploratoires ne constituent pas une comparaison homogène.
+- **Non approuvé.** L'ancien jeu d'évaluation et l'usage « authentique uniquement » de SpearPhishMX restent rejetés. Aucun jeu anglais indépendant satisfaisant n'a été obtenu.
+- **Préparé, non exécuté.** Un [protocole espagnol distinct](../benchmark_next/SPANISH_MIXED_PROTOCOL.md), 120 messages sans groupe commun dans l'échantillon, et une comparaison LF/CRLF de représentations inertes sont gelés. En attente de l'accord écrit de l'enseignant et d'un environnement isolé exécutant les versions exactes. Cette étude ne prouverait pas la robustesse contre des attaques réelles.
+- **Si le 11 décembre arrive sans ces prérequis**, ne pas assouplir le protocole ni compléter les tableaux avec des chiffres d'autres expériences. Présenter le diagnostic vérifié, les audits et les travaux non exécutés. Du 12 au 15 décembre : article, références, dépôt, présentation et répétition.
+
+Le calendrier et les descriptions d'état historiques ci-dessous sont conservés pour la traçabilité ; cette mise à jour prévaut pour le travail courant.
+
+
 title: "CYB-5 — Feuille de route scientifique et opérationnelle"
 subtitle: "Robustesse adversariale de la détection d’hameçonnage par modèles de langage et variables extraites"
 date: "21 novembre 2026"
@@ -13,7 +28,7 @@ urlcolor: blue
 # CYB-5 — Feuille de route scientifique et opérationnelle
 
 **ENSET Mohammedia · Master Systèmes Distribués et IA · Version corrigée et vérifiée : 21 novembre 2026 (commit b3f5978)**
-**Jalon expérimental : 24 novembre 2026 · Livrables finaux : 8 décembre 2026**
+**Jalon expérimental : 24 novembre 2026 · Livrables finaux : 16 décembre 2026**
 **Dépôt de code :** [github.com/wijdane-ARB/CYB5](https://github.com/wijdane-ARB/CYB5)
 **Statut :** TF-IDF + LR, ComplementNB, MiniLM + LR et DistilBERT déjà implémentés et évalués ; comparaison commune finale, URL-only et LLM génératif restant à compléter. Cette version remplace la répartition précédente ; ne pas repartir de zéro.
 
@@ -202,7 +217,7 @@ Chaque collègue remet **un commit/PR** + (i) commande exécutable depuis la rac
 | **25–29 novembre** | Toute l'équipe | Renforcer labels/benchmark si possible ; lire les articles prioritaires, écrire état de l'art, méthodes et risques. | Jalon figé |
 | **30 novembre–4 décembre** | Wijdane + contributeurs | Article 8–12 p. **2 colonnes**, figures, bibliographie 15–25 sources, relecture croisée ; diaporama 12–15 slides. | Résultats et état de l'art |
 | **5–7 décembre** | Toute l'équipe | Tests de reproduction, cohérence texte/tableaux, citations, transparence IA, répétition orale. | Article et code |
-| **8 décembre** | Toute l'équipe | **Remise finale :** article PDF et Word, PPTX et dépôt reproductible. | Validation finale |
+| **16 décembre** | Toute l'équipe | **Remise finale :** article PDF et Word, PPTX et dépôt reproductible. | Validation finale |
 
 **Chemin critique :** benchmark commun → modèles classiques et LLM sur les mêmes données → agrégation statistique → article. La rédaction et la lecture commencent **en parallèle**, sans attendre la dernière exécution.
 
