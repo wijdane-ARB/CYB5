@@ -68,3 +68,8 @@ CYB5_Experiment38_Package/
 /benchmark_next/phishfuzzer/private/
 /benchmark_next/phishfuzzer/review_packs/
 /benchmark_next/phishfuzzer/local_outputs/
+
+# Private inspection material
+/inspect_data.txt
+/reports/dataset_inspection.txt
+/results/metrics/token_contribution.csv
