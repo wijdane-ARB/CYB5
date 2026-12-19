@@ -1,0 +1,584 @@
+\documentclass[conference,a4paper]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+% Algorithmic omitted (no pseudocode environment used).
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array,tabularx}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{placeins}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black}
+\newcommand{\RQ}[1]{\textbf{RQ#1}}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\ifdefined\DeclareUnicodeCharacter
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+\DeclareUnicodeCharacter{00B1}{\ensuremath{\pm}}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+\DeclareUnicodeCharacter{2264}{\ensuremath{\leq}}
+\DeclareUnicodeCharacter{2265}{\ensuremath{\geq}}
+\fi
+
+\newif\ifreviewcolors
+\reviewcolorsfalse
+\definecolor{rayaneBlue}{HTML}{18528F}
+\definecolor{wijdaneGreen}{HTML}{156647}
+\definecolor{abdessamadPurple}{HTML}{753C88}
+\newcommand{\ReviewPart}[1]{\par\ifreviewcolors\color{#1}\else\color{black}\fi}
+\DeclareRobustCommand{\ReviewColorText}[2]{\ifreviewcolors\textcolor{#1}{#2}\else#2\fi}
+
+\title{Cross-Corpus Generalization and Representation Sensitivity in Phishing Email Detection: A Comparative Empirical Study}
+\author{
+\IEEEauthorblockN{1\textsuperscript{st} Wijdane AARROUB}
+\IEEEauthorblockA{\textit{Master SDIA, ENSET Mohammedia}\\
+\textit{Universit\'e Hassan II de Casablanca}\\Mohammedia, Morocco}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} Abdessamad AIT EL MAHJOUB}
+\IEEEauthorblockA{\textit{Master SDIA, ENSET Mohammedia}\\
+\textit{Universit\'e Hassan II de Casablanca}\\Mohammedia, Morocco}
+\and
+\IEEEauthorblockN{3\textsuperscript{rd} Rayane TOKO}
+\IEEEauthorblockA{\textit{Master SDIA, ENSET Mohammedia}\\
+\textit{Universit\'e Hassan II de Casablanca}\\Mohammedia, Morocco}
+}
+\begin{document}
+\maketitle
+\ifreviewcolors\pagestyle{plain}\thispagestyle{plain}\fi
+\ReviewPart{rayaneBlue}
+\begin{abstract}
+Machine-learning phishing detectors are still hard to trust because training and evaluation distributions diverge. Contextual language models have brought clear gains, but we still lack a solid account of how representation sensitivity, cross-corpus performance and false-positive control relate to one another. This paper compares four detectors: TF-IDF with logistic regression, DistilBERT, a URL classifier combined through late fusion, and a quantized zero-shot Qwen2.5-7B-Instruct model. Our evidence comes from retrospective paired formatting experiments, a three-seed ablation that separates partial fine-tuning from operating-point selection, and separate evaluations on English PhishFuzzer records. In the historical paired experiment (201 messages), removing punctuation lowers DistilBERT F1 by 1.64 percentage points, while lexical predictions stay unchanged. On a privacy-masked external cohort of 156 messages, the original DistilBERT reaches mean F1 of 64.96\% and a false-positive rate (FPR) of 86.85\%; partial fine-tuning brings FPR down to 61.97\% but also drops F1 to 52.03\%. In the separate 178-message evaluations, Qwen obtains F1 of 50.35\% and FPR of 18.39\%, whereas URL-enriched late fusion gains one true positive and adds two false positives relative to text-only classification. Cross-corpus transfer is therefore weak, and sensitivity trades off against false alerts. Because the external populations are distinct and the historical transformations are only partly validated, the results do not justify a common model ranking or any general claim of adversarial robustness.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Phishing detection, TF-IDF, DistilBERT, URL features, zero-shot LLM, robustness.
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+The job of a phishing email detector is to tell a deceptive solicitation from legitimate correspondence. Supervised lexical and contextual classifiers often do well inside a particular evaluation environment, yet their reliability becomes uncertain as soon as the distribution or the representation changes. URL classifiers add structural evidence of a different kind, and instruction-tuned large language models (LLMs) make zero-shot classification possible without task-specific updates. A high recall score can still be an artifact of a rule that predicts positive too often, which in deployment means an unacceptable volume of false alerts.
+
+We begin from three methodological concerns. The first is that results on synthetic or source-specific corpora can overstate how well a detector will generalize to populations it has never seen. The second is that robustness to a single formatting operation says little about resistance to adaptive or meaning-preserving evasion. The third is that adaptation, threshold selection and multimodal evidence fusion may shift the balance between false negatives and false positives without improving discrimination in any consistent way.
+
+To examine these issues, we ask three research questions:
+\begin{enumerate}
+\tightlist
+\item \textbf{RQ1:} How far do strong in-corpus, synthetic or pilot results generalize to externally collected English emails?
+\item \textbf{RQ2:} How do lexical, contextual and zero-shot detectors react to the representation transformations evaluated here?
+\item \textbf{RQ3:} Can partial adaptation, threshold selection or URL fusion improve detection without pushing the false-positive rate beyond an acceptable level?
+\end{enumerate}
+
+Our contribution is empirical rather than architectural:
+\begin{enumerate}
+\tightlist
+\item We trace how lexical and contextual detectors transfer across corpora and measure their paired response to formatting transformations in the historical data.
+\item We isolate what partial fine-tuning and operating-point selection each contribute through a three-seed ablation, and extend the evaluation to an external privacy-masked email population.
+\item We study URL availability and late fusion, then assess generalization, classification errors and response validity for a quantized zero-shot detector on separate external inputs.
+\end{enumerate}
+
+We keep three objects of analysis apart: cross-corpus transfer, paired representation sensitivity and interventions on the decision rule. A controlled comparison would require identical original inputs and verified meaning-preserving transformations. These conditions are only partly met here, so the external evaluations remain descriptive; they are not a unified leaderboard.
+
+The rest of the paper is organized as follows. Section II reviews related work and positions the study. Section III states the problem and describes the methodology. Section IV presents the empirical results, Section V discusses their implications and the threats to validity, and Section VI concludes.
+
+\section{Related Work}
+
+\subsection{Classical and contextual classifiers}
+
+Lexical and contextual representations form the two main methodological families in text-based phishing detection. Al Tawil et al.~compare TF-IDF, Word2Vec and BERT features across supervised classifiers, logistic regression among them \cite{altawil}. Tarapiah et al.~broaden the comparison to traditional and transformer-based phishing classifiers that also use embedded URL analysis \cite{tarapiah}. URL-based detection contributes structural and lexical evidence of its own. Rashid et al.~show that learned URL classifiers struggle to generalize across datasets and explore unsupervised domain adaptation as a remedy \cite{rashiduda}; in later work they study prompted LLMs for URL classification and explanation \cite{rashidllm}. Together these studies argue for measuring URL availability explicitly instead of assuming that different input representations are interchangeable.
+
+Contextual encoders place each token in relation to the text around it. DistilBERT, introduced by Sanh et al., is a compact distilled version of BERT. Linh et al.~benchmark a fine-tuned DistilBERT against classical and recurrent classifiers on a phishing-email dataset and report competitive results under the train--test partitions they use \cite{linh}. Competitiveness there does not make a contextual representation invariant to formatting or to distribution shift. We therefore keep a lexical baseline, so that any advantage can be assessed empirically rather than assumed from architecture. Models trained on different corpora or run at different decision thresholds are not treated as a clean comparison of architectures.
+
+\subsection{LLM detection and changing email distributions}
+
+Generative language models play two roles in phishing research: they can produce deceptive messages, and they can help detect phishing intent. Heiding et al.~study both applications \cite{heiding}. The Qwen2.5 technical report describes an instruction-tuned model family suitable for local inference \cite{qwen}, while Eilertsen et al.~go beyond binary decisions toward intent-based categorization \cite{eilertsen}. These studies support the zero-shot component of our design, but results reported for other models and prompts say little about the behavior of our locally quantized detector.
+
+Dataset design raises a second set of concerns. Pajola et al.~propose E-PhishGEN and the multilingual E-PhishLLM benchmark to overcome the limits of conventional in-corpus evaluation \cite{ephish}. Mendes et al.~introduce the multi-source MeAJOR corpus with engineered feature groups \cite{meajor}. Toth, Bisztray and Gruschka present PhishFuzzer, which separates Phishing, Spam and Valid messages and adds structural metadata \cite{phishfuzzer}. That three-way split matters for our protocol: both the definition of the classes and the availability of URL fields change how a false positive should be interpreted. We evaluate selected original records, not the generated variants distributed with PhishFuzzer.
+
+Opara et al.~classify AI-generated phishing emails by stylometry \cite{opara}. Kulal et al.~run conventional, model-generated and perturbed examples through text preprocessing and classification \cite{kulal}, and Hasan et al.~examine large language models under several intervention and attack conditions \cite{hasan}. Closest to our work is a 2026 preprint by Ahmed and Pourmoafil, which compares TF-IDF/logistic regression with a fine-tuned DistilBERT on clean, synthetic and adversarial data \cite{ahmed}. They report substantial degradation even though clean performance is high.
+
+\subsection{Positioning}
+
+The literature points beyond standard held-out metrics. Our study examines cross-corpus transfer, representation sensitivity, and the effects of adaptation and fusion, without taking architectural superiority for granted. Differences in corpora, preprocessing and transformation validity limit how far the comparison can be taken.
+
+\section{Methodology}
+
+\subsection{Problem Formulation}
+
+Let $x$ be the representation of an email available to the detector and $y\in\{0,1\}$ its dataset label, with $y=1$ for phishing in the binary task. The detector produces a decision $\hat y=f(x)$. A probabilistic classifier derives that decision by thresholding its positive-class score at a fixed operating point; the zero-shot classifier instead returns a parsed categorical decision. A paired representation experiment compares the original message $x_i$ with a transformed representation $T(x_i)$ of the same message. Cross-corpus evaluation, in contrast, measures performance on a different population. The first quantity captures conditional representation sensitivity, the second captures transfer; they are not interchangeable.
+
+\subsection{Dataset and Evidence Boundaries}
+
+\textbf{Experimental populations.} Table~\ref{tab:1} lists the principal datasets and the role each plays. The template-separated synthetic corpus is a controlled development environment. The historical mixed-source pilots are used for exploratory behavioral analysis. CEAS and TREC carry spam/ham labels, which should not be read as verified phishing intent. Nazario contains phishing-positive records but no intrinsic legitimate class, so it cannot support an FPR estimate. SpaPhish allows an exploratory cross-language check, and English PhishFuzzer supplies the external email experiments.
+
+\begin{table}[!htbp]
+\centering
+\caption{\ReviewColorText{rayaneBlue}{Principal populations and their roles. Positive and negative indicate dataset or provisional labels, not verified semantic classes. PF = PhishFuzzer.}}
+\label{tab:1}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}X >{\centering\arraybackslash}p{0.22\columnwidth} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Population} & \textbf{Positive / negative} & \textbf{Function} \\
+\midrule
+Synthetic train & 675 / 632 & Text development \\
+Synthetic validation & 143 / 134 & Threshold/epoch \\
+Synthetic test & 159 / 157 & Held-out templates \\
+V4 historical & 120 / 81 & Paired formatting \\
+Nazario/CEAS pilot & 80 / 80 & Representation probes \\
+Adaptation train & 107 / 121 & Partial fine-tuning \\
+Adaptation calibration & 35 / 41 & Threshold choice \\
+Adaptation diagnostic & 35 / 41 & Internal ablation \\
+English PF, separate evaluations & 91 / 87 & External, n=178 \\
+English PF, masked v3 & 85 / 71 & External, n=156 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{External evaluation populations.} The original-seed English PhishFuzzer selection contains 178 records (91 Phishing and 87 Valid) that the dataset publisher marks Manual; Spam is excluded from the primary binary task. The metadata field is not independent evidence of provenance or class semantics. Two separate evaluations use 178 records, one for URL fusion and one for zero-shot classification, but the identity of the ordered keys and of the prepared input bytes has not been established. The masked-text experiment keeps 156 records after excluding eight duplicate groups, twelve safety-rejected representatives, one publisher/public-overlap case and one duplicate of a rejected representative. All retained groups are unique. Labels are publisher-provided and were not independently reannotated.
+
+\textbf{Privacy-preserving representation.} The v3 text representation masks targeted personal identifiers, access codes, references and active URLs. Ordinary vocabulary and selected corporate identifiers remain. This can remove cues that are useful for classification. Only 47 of the retained messages (26 positive and 21 negative) are unchanged from the original text, below the planned minimum for each class, so we do not compute a separate performance estimate for that subset. The 156-message experiment is a descriptive, clean-input evaluation of the masked representation. It estimates neither performance on unmasked email nor resistance to attack, and earlier exposure to the source dataset weakens its status as an untouched external test.
+
+\subsection{Lexical and contextual text classifiers}
+
+\textbf{Lexical baseline.} The synthetic-trained text classifier combines TF-IDF with logistic regression. Its pipeline uses lowercasing, English stop-word filtering, word unigrams and bigrams, minimum document frequency 2, sublinear TF, and a maximum of 10,000 features. The solver is liblinear (seed = 42), with a validation-selected threshold $\tau=0.44$. Given feature vector \(x\), the probability is \(p(x)=\sigma(w^Tx+b)\), and the message is predicted positive when \(p(x)\geq\tau\). This baseline is separate from the CEAS-trained lexical classifier.
+
+\textbf{Contextual classifier.} Historical synthetic fine-tuning uses the uncased DistilBERT base\footnote{Model documentation and original architecture attribution: \url{https://huggingface.co/distilbert/distilbert-base-uncased}.}, with a 256-token limit, batch size 16, learning rate \(2\times10^{-5}\), weight decay 0.01, at most three epochs, and seeds 42, 123 and 2026. Checkpoints are selected by validation F1, every retained checkpoint comes from epoch 1 with threshold 0.50. The adaptation study uses 380 audited development records, split by group into train, calibration and diagnostic subsets (228, 76 and 76). After group expansion, the overlap audit removes four of 384 eligible records. Source--class confounding and labels that are partly AI-assisted restrict this cohort to diagnostic use.
+
+\textbf{Adaptation and threshold ablation.} Partial fine-tuning updates only the final transformer block and the classification heads for one epoch (AdamW, batch size 8, learning rate \(2\times10^{-5}\), weight decay 0.01). Four configurations separate checkpoint adaptation from threshold choice, and original and adapted checkpoints are paired by seed. Threshold selection maximizes calibration F1 subject to FPR \(\leq0.05\), with deterministic tie-breaking. Calibration here means choosing an operating point, not calibrating probabilities. Table~\ref{tab:2} reports the frozen cutoffs reused on masked PhishFuzzer inputs.
+
+\begin{table}[!htbp]
+\centering
+\caption{\ReviewColorText{rayaneBlue}{Frozen DistilBERT cutoffs. Synthetic lexical LR uses .44 once.}}
+\label{tab:2}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{@{}r >{\centering\arraybackslash}X >{\centering\arraybackslash}X@{}}
+\toprule
+\textbf{Seed} & \textbf{Original fixed / calibrated} & \textbf{Adapted fixed / calibrated} \\
+\midrule
+42 & .50 / .99 & .50 / .55 \\
+123 & .50 / .99 & .50 / .70 \\
+2026 & .50 / .98 & .50 / .80 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\ReviewPart{wijdaneGreen}
+
+\subsection{URL branch and late fusion}
+
+\textbf{Base classifiers.}The text and URL branches are trained on a group-based CEAS training split. The text branch masks URLs before applying TF-IDF and logistic regression, while the URL branch uses the archived feature-model ensemble (ens configuration). Groups are defined by the registered domain of the first extracted URL, messages without URLs are assigned separate keys. This approach supports fold separation but does not eliminnate all potential content overlap.
+
+\textbf{Late fusion.} The meta-classifier is logistic regression trained on out-of-fold base predictions. Let $p_t$ and $p_u$ denote the text and URL probabilities and $h\in\{0,1\}$ indicate the presence of an extracted URL. The meta-feature vector is
+\[
+z=\left[\operatorname{logit}(p_t),\;h\operatorname{logit}(p_u),\;h\right].
+\]
+For messages without an extracted URL, the second feature is set to zero, and an indicator marks the evidence as missing. The base classifiers are then refitted on the full training partition. Operating points are selected to maximize validation recall, subject to an FPR of at most 5\%, and are held fixed during external evaluation. The fusion OR URL strategy takes the union of the binary decisions from the fusion and URL classifiers, it is not an additional fitted model.
+
+\textbf{URL availability.} We consider two input settings: the subject and body after removing a literal link marker (body), and the same representation supplemented with values from the dedicated URL field (body + URL). Neither setting reconstructs the original MIME/HTML structure, and the first does not guarantee that visible links are absent. URL analysis uses offline string features and does not contact the destinations. This evaluates sensitivity to input availability, not attacker-induced obfuscation. The reported overlap check uses a normalized 200-character body prefix, so it cannot exclude all near-duplicates.
+
+\subsection{Zero-shot classifier}
+The zero-shot detector uses Qwen2.5-7B-Instruct \cite{qwen}, quantized in GGUF Q4\_K\_M format and run locally using Ollama 0.40.22 on an NVIDIA Tesla T4 (15,360 MiB). A fixed instruction and parser produce a binary JSON response based on the subject and body. Dedicated URL, sender, and attachment fields are not appended, although visible links may remain in the text. No task-specific training or threshold adjustment is performed on the external records. The inference configuration uses a temperature of zero, seed 42, an 8,192-token context window, a maximum of 32 generated tokens, a 180-second timeout, and sequential message processing. One complete external run is available. Deterministic settings alone do nto ensure equivalent results across hardware and runtimes.
+
+\textbf{Response validity.} An integration test using fourteen fictional examples produced fourteen syntactically valid responses. The detector correctly classified all twelve ordinary cases and one of the two injection-focused checks. The fixed procedure map invalid outputs and transport failures to the negative class; neither occurred in the external experiment. Response validity and classification correctness are evaluated separately.
+
+\subsection{Historical representation tests}
+
+\textbf{Retrospective paired experiment.} The historical V4 archive contains 201 original message keys (120 Nazario positives and 81 provisional Enron negatives) evaluated under five representation conditions: assembled original, uppercasing, additional spacing, punctuation removal and an appended neutral-designated footer.. The script-linked mapping associates each condition with the lexical classifier at cutoff 0.44 and an older DistilBERT entry at cutoff 0.50 with a 256-token limite. However, neither exact transformed input bytes nor complete historical checkpoint identity were independently established. The resulting 2,010 decisions correspond to repetitions of 201 original messages, not independent observations.
+
+\textbf{Representation probes.} In separate historical evaluations involving 160 messages, three-seed contextual detectors and zero-shot detectors were tested using both the original inputs and three representation-based probes. Specifically, 42, 80, and 13 positive messages were eligible for the lexical proxy, neutral hidden HTML, and URL representation conditions, respectively. the negative messages remained unchanged. Equality in class distribution and the number of eligible items does not guaranteie that the inputs are identical (byte-for-byte) across the two execution traces. As semantic equivalence and the preservation of malicious functionality have not been independently established, these measurements are interpreted as behavioral contrasts rather than as a validated adversarial benchmark.
+
+\subsection{Evaluation and uncertainty}
+
+\textbf{Metrics.} Phishing is the positive class. With counts of true positives (TP), false positives (FP), true negatives (TN) and false negatives (FN), we measure
+
+\[
+\mathrm{F1}=\frac{2TP}{2TP+FP+FN},\quad
+\mathrm{FPR}=\frac{FP}{FP+TN}.
+\]
+
+Recall is \(TP/(TP+FN)\), precision is \(TP/(TP+FP)\), and accuracy is \((TP+TN)/N\). Precision is undefined when a classifier predicts no positives. We also examine latency per message where the method documents its measurement. F1 does not measure the rejection of benign mail directly. we therefore interpret recall and FPR jointly and include constant-class baselines where counts permit.
+
+\textbf{Uncertainty estimation.} In the V4 retrospective, the F1 loss is defined as original minus transformed F1. Class-stratified paired bootstrap intervals use 10,000 draws (seed 20261216), retaining the original-key correspondence across conditions and detectors. For the masked-text evaluation, 1,000 draws (seed 42) resample mesages within the two publisher-label strata, using shared draws across frozen trials.. Three-seed configurations are summarized by the mean of seed-specific F1 values and the sample standard deviation, rather than by pooling repeated predictions as independent observations. Intervals are conditional on the evaluated records and frozen seeds and do not account for label or dataset-selection uncertainty. Paired contrasts are restricted to experiments with established correspondence; no between-study significance tsets are performed.
+
+\section{Experimental Results}
+
+\subsection{Historical lexical and contextual generalization}
+
+\textbf{Corpus transfer.} On the historical CEAS evaluations, random-split logistic regression achieved F1 of 0.9958, while grouped logistic regression achieved 0.9936 with FPR of 0.0039. In a separate Nazario diagnostic, however, positive detection fell to approximately 11.13\% and 13.04\%, respectively. These observations indicate a transfer limitation but do not isolate the causal effect of the splitting strategy. On TREC, logistic regression at cutoff 0.50 achieved F1 of 0.8268 and FPR of 0.2617. At the historical cutoff of 0.69, F1 decreased to 0.7866 while FPR declined to 0.1014. Complement Naive Bayes ta cutoff 0.64 achieved F1 of 0.8472 and FPR of 0.0478. These measurements are corpus-specific single-run estimates.
+
+\textbf{Synthetic evaluation.} In the template-separated test comprising 316 generated messages, TF-IDF logistic regression achieved F1 of 0.8858, recall of 1.0 and FPR of 0.2611 (116 TN, 41 FP, 0 FN, 159 TP). Fine-tuned DistilBERT achieved mean F1 of 1.0000 with zero observed between-seed standard deviation. Performance on the distinct Spanish SpaPhish corpus was substantially lower: a historical single-checkpoint evaluation of 1,395 records produced F1 of 0.6223, recall of 0.7866 and FPR of 0.8163; 758 messages exceeded the input limit and were truncated. Thus, the synthetic results establish performance under the inspected template regime but do not establish generalization to external corpora.
+
+\subsection{Historical paired representation sensitivity}
+
+\begin{table}[!htbp]
+\centering
+\caption{\ReviewColorText{wijdaneGreen}{V4 retrospective: 201 messages per model-condition cell, not independent repeated observations. DB = older DistilBERT snapshot.}}
+\label{tab:3}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}X r r r r@{}}
+\toprule
+\textbf{Condition} & \textbf{LR F1} & \textbf{DB F1} & \textbf{LR FPR} & \textbf{DB FPR} \\
+\midrule
+Original & .8365 & .8191 & .4074 & .6543 \\
+Uppercase & .8365 & .8191 & .4074 & .6543 \\
+Spacing & .8365 & .8191 & .4074 & .6543 \\
+Punctuation & .8365 & .8027 & .4074 & .7284 \\
+Footer & .8339 & .8163 & .4691 & .6667 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/v4.png}
+\caption{\ReviewColorText{wijdaneGreen}{Historical paired formatting comparison; same 201 original keys.}}
+\label{fig:1}
+\end{figure}
+
+Table~\ref{tab:3} and Fig.~\ref{fig:1} summarize the retrospective paired experiment. With original inputs, lexical LR achieves F1 of 0.8365, recall of 0.9167 and FPR of 0.4074, whereas the archived contextual model achieves F1 of 0.8191, recall of 1.0 and FPR of 0.6543. Uppercasing and additional spacing leave all archived decisions unchanged. In contrast, punctuation removal produces six additional contextual false positives without altering lexical predictions. The difference in F1 loss is 1.64 percentage points (conditional 95\% interval: [0.53, 3.07]); the contextual FPR increase is 7.41 points ([2.47, 13.58]). The footer condition yields three additional lexical true positives and five additional false positives, whereas DistilBERT produces one additional net false positive. The difference in F1 loss is 0.02 points ([-2.13, 2.31]). The absence of observed flips under uppercasing and spacing does not establish population-level equivalence.
+
+\textbf{Contextual representation pilot.} Across three seeds, the original-input contextual pilot yields mean F1 of $0.6977\pm0.0213$, recall of $0.9833\pm0.0072$ and FPR of $0.8375\pm0.0976$. No initially detected positive becomes missed under the three probes. Neutral hidden HTML increases mean recall to 1.0. The high error rate on unchanged negatives, however, prevents interpreting this apparent stability as operational robustness.
+
+\begin{table}[!htbp]
+\centering
+\caption{\ReviewColorText{wijdaneGreen}{Zero-shot pilot: 160 messages evaluated under four conditions; only positives were transformed.}}
+\label{tab:4}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}X r r r@{}}
+\toprule
+\textbf{Qwen pilot condition} & \textbf{Recall} & \textbf{F1} & \textbf{FPR} \\
+\midrule
+Original & .7875 & .8750 & .0125 \\
+Lexical proxy & .8000 & .8828 & .0125 \\
+Neutral hidden HTML & .7875 & .8750 & .0125 \\
+URL representation & .8125 & .8904 & .0125 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Zero-shot representation pilot.} Table~\ref{tab:4} reports the zero-shot results. No initially detected eligible positive becomes missed under the three historical probes. The conditional denominators are 36, 63 and 9, respectively, yielding upper 95\% Wilson bounds of 9.6\%, 5.7\% and 29.9\% for the conditional missed-after-change rate. Since negatives were not transformed, unchanged FPR cannot establish invariance on modified legitimate messages.
+
+\subsection{Internal adaptation and threshold ablation}
+
+\begin{table}[!htbp]
+\centering
+\caption{\ReviewColorText{wijdaneGreen}{Internal 76-email diagnostic; three-seed means. Calibration denotes frozen threshold selection.}}
+\label{tab:5}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}X r r r@{}}
+\toprule
+\textbf{Arm} & \textbf{F1 mean $\pm$ SD} & \textbf{Recall} & \textbf{FPR} \\
+\midrule
+Original fixed & .7134 $\pm$ .0412 & 1.0000 & .6911 \\
+Original cal. & .8124 $\pm$ .0289 & .7238 & .0488 \\
+Adapted fixed & .8613 $\pm$ .0184 & .8286 & .0813 \\
+Adapted cal. & .8392 $\pm$ .0122 & .7714 & .0569 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:5} and Fig.~\ref{fig:2} isolate partial fine-tuning and threshold selection on the internal 76-message diagnostic. At the fixed cutoff, adaptation increases mean F1 by 0.1479 and decreases FPR by 0.6098 relative to the original checkpoints, at the expense of a 0.1714 reduction in recall. Selecting the cutoff on the original checkpoint substantially decreases FPR but also reduces recall. Under calibrated operating points, the adapted-minus-original F1 difference is $0.0268\pm0.0316$, while the FPR difference is $0.0081\pm0.0141$. The magnitude of between-seed variation limits the evidence for a consistent gain. Furthermore, the combined adapted/calibrated arm yields mean diagnostic FPR of 0.0569, above the validation target of 0.05.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/adapt.png}
+\caption{\ReviewColorText{wijdaneGreen}{Internal adaptation diagnostic: means and sample SD over seeds 42, 123, 2026.}}
+\label{fig:2}
+\end{figure}
+
+\subsection{External generalization on masked text}
+
+\textbf{External experimental setup.} The 156 retained masked messages are evaluated with five frozen configurations: lexical LR and four original/adapted contextual operating points. All 13 configuration-by-seed trials completed without recorded failures, yielding 2,028 decisions on 156 repeated messages. The CPU-based execution uses four threads, batch size one, a maximum of 256 tokens and a pinned offline Linux image. The 47 unchanged-text records are not evaluated separately. This is a local exploratory evaluation with publisher labels; independent review attestations and formal adoption of the amended confirmatory protocol were not established.
+
+\begin{table}[!htbp]
+\centering
+\caption{\ReviewColorText{wijdaneGreen}{Masked PhishFuzzer, 156 records (percentages). DistilBERT rows average three seeds; LR is one trial.}}
+\label{tab:6}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}X r r r r r@{}}
+\toprule
+\textbf{Configuration} & \textbf{Acc.} & \textbf{Prec.} & \textbf{Rec.} & \textbf{F1} & \textbf{FPR} \\
+\midrule
+TF-IDF LR & 40.38 & 46.15 & 56.47 & 50.79 & 78.87 \\
+Original & 51.28 & 53.37 & 83.14 & 64.96 & 86.85 \\
+Original cal. & 45.51 & 50.10 & 38.04 & 43.21 & 45.54 \\
+Adapted & 46.37 & 50.83 & 53.33 & 52.03 & 61.97 \\
+Adapted cal. & 47.44 & 51.90 & 45.49 & 48.44 & 50.23 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{\ReviewColorText{wijdaneGreen}{Sample standard deviations in F1 across frozen seeds and class-stratified conditional 95\% intervals.}}
+\label{tab:7}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}X >{\centering\arraybackslash}p{0.24\columnwidth} >{\centering\arraybackslash}p{0.30\columnwidth}@{}}
+\toprule
+\textbf{Configuration} & \textbf{F1 SD (points)} & \textbf{F1 interval (\%)} \\
+\midrule
+TF-IDF LR & --- & 43.58--57.87 \\
+Original & 2.71 & 60.59--68.95 \\
+Original cal. & 2.40 & 34.73--50.88 \\
+Adapted & 1.10 & 44.19--58.41 \\
+Adapted cal. & 4.08 & 39.84--56.17 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{External performance and paired effects.} Tables~\ref{tab:6} and~\ref{tab:7} summarize the five configurations and their conditional uncertainty. Original DistilBERT at the fixed cutoff achieves the highest observed F1 (64.96\%) but produces false positives on 86.85\% of legitimate messages. Fixed-threshold adaptation reduces FPR by 24.88 percentage points while decreasing F1 by 12.93 points (paired F1 difference interval: [-18.92, -7.43]). At calibrated cutoffs, adaptation increases mean F1 by 5.23 points ([1.41, 9.42]) but increases FPR by 4.69 points. Selecting the cutoff on the original checkpoints reduces FPR by 41.31 points and recall by 45.10 points, while the corresponding changes for adapted checkpoints are 11.74 and 7.84 points. Figures~\ref{fig:3} and~\ref{fig:4} visualize the individual configuration estimates and paired effects.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/masked_f1.png}
+\caption{\ReviewColorText{wijdaneGreen}{F1 and conditional 95\% intervals for the masked cohort (n=156). Dashed line: always-phishing F1.}}
+\label{fig:3}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/masked_paired.png}
+\caption{\ReviewColorText{wijdaneGreen}{Paired mean F1 differences for adaptation and threshold selection on masked inputs.}}
+\label{fig:4}
+\end{figure}
+
+\textbf{Comparison with a constant decision rule.} An always-phishing classifier on the 85 positive and 71 negative records yields accuracy of 54.49\%, F1 of 70.54\%, recall of 100\% and FPR of 100\%. All five configurations produce lower accuracy and F1 than this trivial baseline; nevertheless, the baseline accepts no legitimate message. The comparison exposes the limitations of optimising phishing-class F1 without accounting for false positives. The internal F1 improvemment from fixed-threshold adaptation is also reversed on the masked external population. The available design does not disentangle the respective effects of maskin, distribution shift, label quality and differences in template or source composition.
+
+\ReviewPart{abdessamadPurple}
+
+\subsection{Held-out CEAS and fusion evaluation}
+
+Evaluation using CEAS held-out is shown in Table~\ref{tab:8}. The text and fusion classifiers have F1 scores of 0.985 and 0.986 with FPR of 0.028 and 0.025 correspondingly. For the different processed external data set, both models have recall of 1.0, but the FPR increases to 0.917 and 0.809 for text and fusion correspondingly. This clearly shows that the 5\% validation goal cannot ensure similar performance on the external distribution. The mean fraction of predicted positives for Nazario data is 0.608 and 0.508 for text and fusion respectively; these fractions are prediction rates rather than label-verified recall.
+
+\begin{table}[!htbp]
+\centering
+\caption{\ReviewColorText{abdessamadPurple}{Held out CEAS evaluation at validation-selected operating points (single reported run).}}
+\label{tab:8}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}X r r r@{}}
+\toprule
+\textbf{CEAS model} & \textbf{F1} & \textbf{Recall} & \textbf{FPR} \\
+\midrule
+Text & .985 & .999 & .028 \\
+URL & .772 & .633 & .007 \\
+Fusion & .986 & .997 & .025 \\
+Fusion OR URL & .983 & .997 & .032 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{External generalization of text, URL and fusion models}
+The data set for binary external fusion includes 91 phishing examples and 87 genuine emails. Body only extraction algorithm extracts URLs in seven phishing and 29 legitimate emails while adding URL field values to the body field increases these numbers to 72 and 77 respectively. The URL only classifier finds no phishing emails in the first case and six in the latter case. After the URL enrichment process, text only classification produces 66 true positive and 36 false positives while late fusion increases these values to 67 and 38 correspondingly with F1 score equal to 0.6837 in comparison with 0.6839 for text only, fusion OR URL produces 68 positives and 38 false positives resulting in F1 score of 0.6904. Table~\ref{tab:9} and Fig.~\ref{fig:5} shows that we have some improvement in sensitivity at the cost of an increase in false alarms, rather than a consistent improvement in the trade-off.
+
+\begin{table}[!htbp]
+\centering
+\caption{\ReviewColorText{abdessamadPurple}{Separate 178-message PhishFuzzer experiment. FN = 91 \ensuremath{-} TP; TN = 87 \ensuremath{-} FP. URL precision undefined in the no-positive condition.}}
+\label{tab:9}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}X r r r r@{}}
+\toprule
+\textbf{Input / rule} & \textbf{TP/FP} & \textbf{Recall} & \textbf{F1} & \textbf{FPR} \\
+\midrule
+Body text & 64/36 & .703 & .670 & .414 \\
+Body URL & 0/0 & .000 & .000 & .000 \\
+Body fusion & 56/28 & .615 & .640 & .322 \\
+Body OR & 56/28 & .615 & .640 & .322 \\
++URL text & 66/36 & .725 & .684 & .414 \\
++URL URL & 6/0 & .066 & .124 & .000 \\
++URL fusion & 67/38 & .736 & .684 & .437 \\
++URL OR & 68/38 & .747 & .690 & .437 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/fusion.png}
+\caption{\ReviewColorText{abdessamadPurple}{Recall and FPR of CEAS-trained classifiers under body-only and URL-enriched input.}}
+\label{fig:5}
+\end{figure}
+
+While URL masking occurs prior to text vectorization, it appears that the text classifier generates differing positive counts with the two representations; this indicates the possibility of an inconsistency between the desired and actual preprocessing process. Hence, the contrast between the two representations cannot be considered as the sole causative factor behind the URL features. However, the within representation comparison is valid for the changes observed in the number of confusion counts, but aggregate data alone do not permit a paired test of statistical significance.
+
+\subsection{Zero shot external generalization and technical performance}
+
+The zero shot detector is evaluated on 178 binary original records: Table~\ref{tab:10} present the confusion count and corresponding rates. Compared descriptively with the 160 message historical pilot recall decreases from 0.7875 to 0.3956 and F1 decreases from 0.8750 to 0.5035 and FPR increases from 0.0125 to 0.1839. The 37.15 percentage point F1 difference in Fig.~\ref{fig:6} is an unpaired contrast between distinct population rather than a causal estimate of distribution shift.
+
+\begin{table}[!htbp]
+\centering
+\caption{\ReviewColorText{abdessamadPurple}{Zero-shot results on distinct populations and sensitivity to negative-class composition.}}
+\label{tab:10}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}X c r r r@{}}
+\toprule
+\textbf{Population} & \textbf{TP/FP/FN/TN} & \textbf{F1} & \textbf{Recall} & \textbf{FPR} \\
+\midrule
+Pilot (160) & 63/1/17/79 & .875 & .788 & .013 \\
+PF binary (178) & 36/16/55/71 & .504 & .396 & .184 \\
+PF + spam (263) & 36/17/55/155 & .500 & .396 & .099 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+On the binary cohort accuracy is 60.11\%, precision 69.23\%, and balanced accuracy 60.58\%. The reported 95\% Wilson intervals for recall and FPR are [30.13\%, 49.83\%] and [11.65\%, 27.81\%] respectively. the always phishing baseline yields F1 of 0.6766 and FPR of 1.0 Adding 85 spam negatives increases accuracy to 72.62\% and lowers FPR to 9.88\%   but does not change the original predictions or phishing recall (39.56\%). the apparrent reducttion in FPR therefore reflectes a change in negatiive class composition rather than improved detection. Exact text deduplication to 177 binary messages likewise does not resolve the low recall.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/qwen.png}
+\caption{\ReviewColorText{abdessamadPurple}{Qwen pilot versus external original-record evaluation. This is a descriptive, unpaired cohort contrast.}}
+\label{fig:6}
+\end{figure}
+
+\textbf{Inference latency and reliability.}
+Both sets of 178 binary and 263 response times have been recorded successfully with no technical problems. The mean, median and 95\% percentiles of binary response times on the Tesla T4 are 0.463, 0.406 and 0.904 seconds per message. For the full set of 263 messages, the mean and median values are 0.484 and 0.423 seconds. Masked CPU response time measurements yield average response times of 1.07 milliseconds per message for TF-IDF and 156.25 and 166.50 milliseconds for the original and adapted DistilBERT. Calibrated response times use the corresponding checkpoint score instead of being a separate measure of response time. Hardware configurations, batch sizes, quantizations, parsing and measurements are not identical, and these results represent their respective system performances, not the performance ordering of the hardware architectures.Fusion latency under a common timing protocol, energy use and monetary cost are unavailable.
+
+\section{Discussion}
+
+\subsection{Interpretation of the Research Questions}
+
+\textbf{RQ1 --- Cross-corpus generalization.} The optimal synthetic template for F1 in DistilBERT does not equate to good discrimination in the masked PhishFuzzer. CEAS, trained on text classifiers and fused, still retains good sensitivity on some external groups at the expense of high false positive rates. The zero shot detection tool is syntactically valid yet misses out on 55 of the 91 publisher labeled phishing emails. These findings encourage external evaluations but do not control for preprocessing and labeling differences.
+
+\textbf{RQ2 --- Representation sensitivity.}The paired retrospective does not provide evidence for a consistent context superiority. DistilBERT is more sensitive to the removal of punctuation marks; both detection models are unresponsive to uppercasing and spacing changes, and the footer comparison yields no results. There are no transitions between detected and missed in the contextual and zero-shot positive testings, however, limited denominators, conflation due to the source and fixed negatives restrict the interpretation.A universal language model robustness advantage is not established.
+
+\textbf{RQ3 --- Operating-point interventions.} Partial fine-tuning helps in improving the diagnostic performance of internal F1 and FPR, whereas fixed-threshold external adaptation leads to a decrease in recall and F1 as well as false alarms. Cutoffs from validation also make changes in the sensitivity-specificity balance. URL-based fusion leads to some improvement in true positives but also introduces false positives.
+
+\subsection{Error analysis and operational implications}
+
+Three patterns have emerged from the empirical investigation. First, \emph{positive prediction bias} accounts for the possibility of high recall with poor discrimination as the fixed contextual classifier predicts a positive result for almost all legitimate masked emails and does not surpass the constant-positive F1 baseline. The historical punctuation pattern is due to newly introduced false positives but not omitted positives. Second, \emph{the risk of false negatives} in zero-shot detection persists even with valid JSON formatting. The post-hoc external error analysis revealed a median number of characters per false negative instance of 422 and per true positive instance of 744; recall by tertiles of length was 22.58\%, 33.33\%, and 63.33\%. The inverse pattern noted in the historical pilot study precludes generalizing length as a cause. Third, \emph{lack or inconsistency of evidence} limits URL classification: the low observed recall and inconsistent preprocessing do not demonstrate that URL features are intrinsically uninformative.
+
+Deployment necessitates joint control of false positives and false negatives on realistic mail distributions. If one sets the thresholds after looking at the external test, then it cannot be used subsequently for evaluation purposes. It is better to perform prospective validation, and it is necessary to assess response format validity separately from classification performance.
+
+\subsection{Threats to validity}
+
+\textbf{Construct validity.} Spam/ham tags, generated templates, source-mixed and source-only tags are approximate surrogates for the independently confirmed existence of malevolent intent. There is an entanglement between source and class in the historical Nazario/CEAS pilot. Privacy masking can mask the indicators, and the historical transformations have not been independently verified as semantics-preserving or functionality-preserving.
+
+\textbf{Internal validity.} The V4 data does not sufficiently prove the identity of the checkpoints or the equivalence of the transformed input. First, the 160-message representations leave the negatives as is. Second, the two 178-message evaluations and the 156-message masked evaluation use different representations and selections. Same name for the dataset does not imply that there is a same input ready for use; thus, cross-experiment paired inference and confusion matrix are not appropriate here. Masked text experiment is exploratory rather than a confirmed benchmarking test; independent reviews were not attested.
+
+\textbf{Statistical conclusion validity.} Paired intervals depend on the sampled records and frozen seeds used but not the labeling or selection of the dataset uncertainty. Standard deviation for sample accounts for variability for three frozen seeds. Zero shot and URL experiments have no shared multi-seed framework; aggregates cannot independently regenerate all bootstrap samples and pair experiments. Small variations call for caution.
+
+\textbf{External validity and reproducibility.} External experiments make use of selective original English data, rather than a representative production email flow. Results cannot be generalized to other languages, organizations, attackers, or representations without masking. Timing results are based on hardware, as well as on different boundaries used when timing. Some older raw traces and some model artifacts have been withheld for reproduction purposes. Verification through aggregation confirms consistency of published numbers and metrics, but not their independent provenance.
+
+\textbf{Data handling.} The masked test took place offline with a limited runtime; the configuration in question does not constitute anonymization or separate authentication in its own right. The paper, together with its aggregate-analysis supplementary data, does not distribute any raw messages or predictions. Some emails had been submitted to AI services for preliminary review; this study thus does not pretend to have a fully localized approach to annotation.
+
+\section{Conclusion and Future Work}
+
+These results of the empirical comparative study can be summarized into three main findings: (i) high synthetic and pilot performances do not ensure external transfer; (ii) historical pairing data prove context-dependent sensitivity without any context-dependent advantage; and (iii) methods of decreasing false alarms could significantly lower recall. Valid zero-shot answers and small fusion benefits do not indicate good detection performance. Different external populations rule out a universal ranking, and the probes fail to indicate adversarial robustness.
+
+The future study should define prospectively an independent population of emails for each model family; confirm the transformation semantics and functionality on the corresponding pairs of emails; use fixed decision rules and pre-specified criteria of evaluation; and compute recall, FPR, degradation of the pair-wise F1 score, uncertainties, failures, and overall costs. It will be necessary to use a separate held-out population that is not employed in selecting models following the observed external results to evaluate whether the identified trade-offs persist.
+
+\section*{Code and Data Availability}
+
+Code and aggregate evidence are maintained at this link: \url{https://github.com/wijdane-ARB/CYB5}. The The masked-text archive provides seed-per and configuration metrics, condition intervals, runtime identities, and verification code; the historical archives and the fusion report offer extra validation. The latter zero-shot external tests are recorded but not independently reproducible through the public checkout; full inference is only possible with the matching private inputs and frozen artifacts. The repository is an implementation archive and not a de-identified data release, whose access may be limited due to data governance concerns; individual examples are not part of this manuscript.
+
+\section*{Declaration of AI Assistance}
+
+AI tools (claude and ChatGPT) were used for grammar correction, formatting, language translation (Arabic and French to English), code generation for the research project,and sentence error correction. All scientific content, analyses, and conclusions represent the authors’ original work.
+
+\FloatBarrier
+\color{black}
+
+\begin{thebibliography}{99}
+\bibitem{altawil}
+A. Al Tawil et al., {``Comparative analysis of machine learning algorithms for email phishing detection using TF-IDF, Word2Vec, and BERT,''} \emph{Computers, Materials \& Continua}, vol. 81, no. 2, pp. 3395--3412, 2024, doi: \href{https://doi.org/10.32604/cmc.2024.057279}{10.32604/cmc.2024.057279}.
+
+\bibitem{tarapiah}
+S. Tarapiah et al., {``Evaluating the effectiveness of large language models (LLMs) versus machine learning (ML) in identifying and detecting phishing email attempts,''} \emph{Algorithms}, vol. 18, no. 10, Art. no. 599, 2025, doi: \href{https://doi.org/10.3390/a18100599}{10.3390/a18100599}.
+
+\bibitem{rashiduda}
+F. Rashid, B. Doyle, S. C. Han, and S. Seneviratne,
+{``Phishing URL detection generalisation using unsupervised domain
+adaptation,''} \emph{Computer Networks}, vol. 245, pp. 110398, 2024,
+doi:
+\href{https://doi.org/10.1016/j.comnet.2024.110398}{10.1016/j.comnet.2024.110398}.
+
+\bibitem{rashidllm}
+F. Rashid, N. Ranaweera, B. Doyle, and S. Seneviratne,
+{``LLMs are one-shot URL classifiers and explainers,''} \emph{Computer
+Networks}, vol. 258, Art. no. 111004, 2025, doi:
+\href{https://doi.org/10.1016/j.comnet.2024.111004}{10.1016/j.comnet.2024.111004}.
+
+\bibitem{linh}
+D. M. Linh et al., {``DistilBERT for efficient and accurate email phishing detection: A benchmark against machine and deep learning models,''} \emph{Ingénierie des Systèmes d'Information}, vol. 31, no. 3, pp. 901--910, 2026, doi: \href{https://doi.org/10.18280/isi.310321}{10.18280/isi.310321}.
+
+\bibitem{heiding}
+F. Heiding, B. Schneier, A. Vishwanath, et al.,
+{``Devising and detecting phishing emails using large language
+models,''} \emph{IEEE Access}, vol. 12, pp. 42131--42146, 2024, doi:
+\href{https://doi.org/10.1109/ACCESS.2024.3375882}{10.1109/ACCESS.2024.3375882}.
+
+\bibitem{qwen}
+A. Yang et al., {``Qwen2.5 technical report,''} arXiv technical report, 2024,
+\url{https://arxiv.org/abs/2412.15115}.
+
+\bibitem{eilertsen}
+E. Eilertsen, V. Mavroeidis, and G. Grov, {``LLM-powered
+intent-based categorization of phishing emails,''} 2025,
+\url{https://arxiv.org/abs/2506.14337}.
+
+\bibitem{ephish}
+L. Pajola, E. Caripoti, S. Pizzi, et al., {``E-PhishGen:
+Unlocking novel research in phishing email detection,''} 2025,
+\url{https://arxiv.org/abs/2509.01791}.
+
+\bibitem{meajor}
+P. Mendes, E. Maia, and I. Praça, {``MeAJOR corpus: A
+multi-source dataset for phishing email detection,''} 2025,
+\url{https://arxiv.org/abs/2507.17978}.
+
+\bibitem{phishfuzzer}
+R. Toth, T. Bisztray, and N. Gruschka, {``The phish, the
+spam, and the valid: Generating feature-rich emails for benchmarking
+LLMs,''} 2026, \url{https://arxiv.org/abs/2511.21448v5}.
+
+\bibitem{opara}
+C. Opara, P. Modesti, and L. Golightly, {``Evaluating
+spam filters and stylometric detection of AI-generated phishing
+emails,''} \emph{Expert Systems with Applications}, vol. 276, pp.
+127044, 2025, doi:
+\href{https://doi.org/10.1016/j.eswa.2025.127044}{10.1016/j.eswa.2025.127044}.
+
+\bibitem{kulal}
+D. H. Kulal, C. P. Arannonu, A. Anwar, et al., {``Robust
+ML-based detection of conventional, LLM-generated, and adversarial
+phishing emails using advanced text preprocessing,''} 2025,
+\url{https://arxiv.org/abs/2510.11915}.
+
+\bibitem{hasan}
+N. Hasan, P. BusiReddyGari, H. Zhao, et al., {``Phishing
+email detection using large language models,''} 2025,
+\url{https://arxiv.org/abs/2512.10104v2}.
+
+\bibitem{ahmed}
+T. Ahmed and S. Pourmoafil, {``Adversarial robustness of phishing email detection: A comparative study of TF-IDF + logistic regression and fine-tuned DistilBERT,''} arXiv preprint arXiv:2607.18429, 2026, \url{https://arxiv.org/abs/2607.18429}.
+
+\end{thebibliography}
+
+\end{document}
+
+
+
